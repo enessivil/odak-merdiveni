@@ -125,7 +125,7 @@ Bir reponun amatör bir ödev değil, kıdemli bir mühendisin ürünü gibi gö
   - `.github/workflows/deploy-pages.yml`: `VITE_API_URL=""`, `VITE_BASE_PATH="/<repo>/"`, `404.html` ve `.nojekyll` ile otomatik GitHub Pages yayını.
   - `.github/workflows/codeql.yml`: Haftalık ve her push/PR'da çalışan GitHub **CodeQL** statik güvenlik analizi.
   - `.github/workflows/release.yml`: `v*` etiketi (`git tag v1.0.0 && git push --tags`) gönderildiğinde `CHANGELOG.md` içeriğiyle ve çevrimdışı PWA ZIP paketiyle otomatik **GitHub Release** yayınlayıcı.
-  - `.github/dependabot.yml`: `npm`, `pip` ve `github-actions` için haftalık otomatik güvenlik güncellemeleri.
+  - `.github/dependabot.yml`: `npm`, `pip` ve `github-actions` için aylık **gruplanmış (`groups`)** güncellemeler ve kırıcı major sürüm engeli (`ignore: version-update:semver-major`) zorunludur — böylece `react` ile `react-dom` veya `pytest` ile `pytest-asyncio` gibi birbirine bağımlı paketler asla ayrı PR'lara bölünüp Actions sekmesinde kırmızı çarpı üretmez.
   - Kök dosyalar: `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `LICENSE` (MIT), `Makefile`, `.editorconfig`, `.env.example`, `.gitignore`, `.github/ISSUE_TEMPLATE/` ve `pull_request_template.md`.
 
 ---
