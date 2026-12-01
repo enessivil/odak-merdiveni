@@ -109,19 +109,24 @@ GitHub Pages'te sunucusuz ücretsiz çalışan ama Docker/VPS'te gerçek veritab
 
 ---
 
-## 5. GitHub & GitHub Pages (`enessivil.github.io/<repo>`) Dağıtım Standardı
+## 5. GitHub Vitrin, DevSecOps & GitHub Pages (`enessivil.github.io/<repo>`) Standardı
 
-- **Subpath Uyumluluğu:** `vite.config.ts` içinde `base: process.env.VITE_BASE_PATH || "./"`.
-- **`.github/workflows/deploy-pages.yml`:**
-  - `VITE_API_URL: ""` ve `VITE_BASE_PATH: "/<repo>/"` ile derle.
-  - `cp dist/index.html dist/404.html` ekle.
-  - `actions/upload-pages-artifact` + `actions/deploy-pages` ile `main` push'ta otomatik yayınla.
-- **`.github/workflows/ci.yml`:**
-  - Backend: `alembic upgrade head` + `pytest -v`.
-  - Frontend: `npm ci` + `npm run typecheck` + `npm test` + `npm run build`.
-- **Açık Kaynak Vitrin Dosyaları:**
-  - `README.md`: Üstte `og-card.png` kapak, Canlı Demo + CI + Pages + Lisans rozetleri, Mermaid mimari diyagramı, klavye kısayolları, API tablosu, Docker & yerel kurulum.
-  - `docs/DESIGN.md`, `CONTRIBUTING.md`, `SECURITY.md`, `LICENSE` (MIT), `.editorconfig`, `.env.example`, `.gitignore`, `.github/ISSUE_TEMPLATE/` ve `pull_request_template.md`.
+Bir reponun amatör bir ödev değil, kıdemli bir mühendisin ürünü gibi görünmesi için aşağıdaki **vitrin ve otomasyon setinin tamamı** bulunmalıdır:
+
+- **Sıfır Dış CDN & Sıkı CSP:** Google Fonts / unpkg / cdnjs gibi dış CDN'ler yasaktır (hem KVKK IP sızıntısı hem çevrimdışı kırılma yaratır). Fontları `@fontsource` WOFF2 (`latin` + `latin-ext`) olarak yerel paketle; `index.html` ve `nginx.conf` içinde sıkı `Content-Security-Policy` (`script-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'`) uygula.
+- **Gerçek Vitrin Görselleri (`assets/`):**
+  - Uygulamayı canlı tarayıcıda açıp en az 3–4 gerçek yüksek çözünürlüklü ekran görüntüsü (`assets/01-*.png` .. `04-*.png`) al ve bizzat gözle kontrol et (beyaz kaydırma çubuğu, taşma veya bozuk Türkçe karakter `□` olmamalı; koyu temada `color-scheme: dark` zorunlu).
+  - Teknik nokta ızgaralı stüdyo kapak görseli (`assets/banner.png`, `1600×840`) ve sosyal medya önizlemesi (`public/og-card.png`, `1200×630` PNG) üret.
+- **Çift Dilli (`🇹🇷 Türkçe • 🇬🇧 English`) `README.md`:**
+  - En üstte tıklanabilir `assets/banner.png`, koyu endüstriyel `style=for-the-badge` rozetler (`Live Demo`, `Pages`, `CI & Tests`, `CodeQL`, `Latest Release`, `PWA 100% Offline`, `External CDN Zero`, `MIT License`) ve `[🇹🇷 Türkçe](#-türkçe) • [🇬🇧 English](#-english)` geçiş barı.
+  - Gerçek ekran görüntüleri tablosu (`2×2`), Mermaid sistem mimarisi diyagramı, klavye kısayolları + API özeti, tam `🇬🇧 English` karşılığı ve hem TR hem EN **KVKK / GDPR + GitHub Pages IP Şeffaflığı + Tıbbi/Acil Sorumluluk Sınırı** bölümü.
+- **Eksiksiz `.github/` Otomasyon & Topluluk Paketi (%100 Community Standards):**
+  - `.github/workflows/ci.yml`: Otomatik Python güvenlik kapısı (`scripts/verify_security.py`: CSP, DOM-XSS `eval/innerHTML` taraması, Sıfır-CDN ve PWA ikon doğrulaması) + Alembic `upgrade/downgrade/upgrade` + `pytest` + `tsc --noEmit` + `vitest` + `vite build`.
+  - `.github/workflows/deploy-pages.yml`: `VITE_API_URL=""`, `VITE_BASE_PATH="/<repo>/"`, `404.html` ve `.nojekyll` ile otomatik GitHub Pages yayını.
+  - `.github/workflows/codeql.yml`: Haftalık ve her push/PR'da çalışan GitHub **CodeQL** statik güvenlik analizi.
+  - `.github/workflows/release.yml`: `v*` etiketi (`git tag v1.0.0 && git push --tags`) gönderildiğinde `CHANGELOG.md` içeriğiyle ve çevrimdışı PWA ZIP paketiyle otomatik **GitHub Release** yayınlayıcı.
+  - `.github/dependabot.yml`: `npm`, `pip` ve `github-actions` için haftalık otomatik güvenlik güncellemeleri.
+  - Kök dosyalar: `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `LICENSE` (MIT), `Makefile`, `.editorconfig`, `.env.example`, `.gitignore`, `.github/ISSUE_TEMPLATE/` ve `pull_request_template.md`.
 
 ---
 

@@ -62,10 +62,10 @@ export function HomeView({
         />
       </div>
 
-      <div className="max-w-[1160px] w-full mx-auto px-5 md:px-10 py-10 md:py-16 flex-1 flex items-center">
-        <div className="relative w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-0 items-center">
+      <div className="max-w-[1160px] w-full mx-auto px-5 md:px-10 py-8 md:py-12 flex-1 flex items-center">
+        <div className="relative w-full grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-0 items-center">
           {/* LEFT COLUMN (55% — Focal Action Sanctuary) */}
-          <section className="lg:col-span-7 lg:pr-14 flex flex-col justify-center">
+          <section className="md:col-span-7 md:pr-10 lg:pr-14 flex flex-col justify-center">
             {allDone ? (
               <>
                 <div className="inline-flex items-center gap-3 w-fit px-3.5 py-2 rounded-xl bg-surface border border-hairline mb-7">
@@ -173,10 +173,10 @@ export function HomeView({
           </section>
 
           {/* VERTICAL 1PX ARCHITECTURAL DIVIDER */}
-          <div className="hidden lg:block absolute left-[58.33%] top-0 bottom-0 w-px bg-hairline" />
+          <div className="hidden md:block absolute left-[58.33%] top-0 bottom-0 w-px bg-hairline" />
 
           {/* RIGHT COLUMN (45% — Sculptural 7-Rung Elevation Ladder) */}
-          <section className="lg:col-span-5 lg:pl-12 flex flex-col justify-center">
+          <section className="md:col-span-5 md:pl-8 lg:pl-12 flex flex-col justify-center">
             <div className="flex items-center justify-between pb-3 mb-2 border-b border-hairline font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
               <span>{t.ladderHeader}</span>
               <span>{t.ladderScale}</span>

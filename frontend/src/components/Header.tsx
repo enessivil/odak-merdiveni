@@ -34,15 +34,18 @@ export function Header({
           <span className="font-serif text-[18px] tracking-[-0.01em]">{t.brand}</span>
         </button>
 
-        <nav className="flex items-center gap-4 md:gap-6 font-mono text-[11px] uppercase tracking-[0.12em] text-pewter">
+        <nav className="flex items-center gap-3.5 md:gap-5 font-mono text-[11px] uppercase tracking-[0.12em] text-pewter">
           <button
             type="button"
             onClick={onToggleLang}
-            className="hover:text-ink transition-colors duration-100 py-2"
+            aria-label={lang === "tr" ? "Switch to English" : "Türkçeye geç"}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-hairline bg-surface hover:border-hairline-strong transition-colors duration-100"
           >
-            {lang === "tr" ? "TR / en" : "tr / EN"}
+            <span className={lang === "tr" ? "text-ink font-medium" : "text-muted"}>TR</span>
+            <span className="text-hairline-strong">/</span>
+            <span className={lang === "en" ? "text-ink font-medium" : "text-muted"}>EN</span>
           </button>
-          <span className="h-3 w-px bg-hairline" aria-hidden="true" />
+
           <button
             type="button"
             onClick={onToggleTheme}
@@ -50,7 +53,9 @@ export function Header({
           >
             {theme === "obsidian" ? t.themeToPaper : t.themeToObsidian}
           </button>
+
           <span className="h-3 w-px bg-hairline hidden sm:inline-block" aria-hidden="true" />
+
           <button
             type="button"
             onClick={onOpenSettings}

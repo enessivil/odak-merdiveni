@@ -78,7 +78,7 @@ export function SettingsDrawer({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[400px] h-full bg-canvas border-l border-hairline p-6 md:p-7 flex flex-col justify-between overflow-y-auto gap-6"
+        className="w-full max-w-[410px] h-full bg-canvas border-l border-hairline p-6 md:p-7 flex flex-col justify-between overflow-y-auto gap-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="space-y-6">
@@ -103,10 +103,10 @@ export function SettingsDrawer({
             <span>{isOnlineBackend ? t.modeCloud : t.modeOffline}</span>
           </div>
 
-          {/* 7-Day Real Telemetry Card */}
+          {/* 7-Day Real Telemetry Card + Daily Activity Strip */}
           {analytics && (
-            <div className="rounded-xl bg-surface border border-hairline p-4">
-              <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted mb-3">
+            <div className="rounded-xl bg-surface border border-hairline p-4 space-y-4">
+              <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
                 {t.analyticsHeading}
               </div>
               <div className="grid grid-cols-2 gap-3 font-mono">
@@ -137,6 +137,34 @@ export function SettingsDrawer({
                   </div>
                 </div>
               </div>
+
+              {analytics.recent_days && analytics.recent_days.length === 7 && (
+                <div className="pt-3 border-t border-hairline">
+                  <div className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted mb-2">
+                    {t.last7Days}
+                  </div>
+                  <div className="grid grid-cols-7 gap-1.5 font-mono text-[10px]">
+                    {analytics.recent_days.map((d) => {
+                      const active = d.done_count > 0;
+                      return (
+                        <div
+                          key={d.date}
+                          title={`${d.date}: ${d.done_count}/7`}
+                          className={[
+                            "h-10 rounded-lg border flex flex-col items-center justify-center tabular-nums",
+                            active
+                              ? "border-sage bg-sage-soft text-sage font-medium"
+                              : "border-hairline bg-canvas text-muted",
+                          ].join(" ")}
+                        >
+                          <span>{d.label}</span>
+                          <span className="text-[9px] opacity-80">{d.done_count}/7</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -185,6 +213,29 @@ export function SettingsDrawer({
             </div>
           </div>
 
+          {/* Keyboard Shortcuts Reference */}
+          <div className="pt-4 border-t border-hairline space-y-2">
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+              {t.shortcutsHeading}
+            </div>
+            <div className="space-y-1.5 text-[12px] text-pewter">
+              {[
+                ["Enter", t.scStart],
+                ["Space", t.scSpace],
+                ["1 – 3", t.scChoice],
+                ["↑ / ↓", t.scPara],
+                ["Esc", t.scEsc],
+              ].map(([keyLabel, desc]) => (
+                <div key={keyLabel} className="flex items-center justify-between gap-3">
+                  <span>{desc}</span>
+                  <kbd className="font-mono text-[10px] px-2 py-0.5 rounded bg-surface border border-hairline text-ink shrink-0">
+                    {keyLabel}
+                  </kbd>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Optional Cloud Sync Account (shown when FastAPI backend is reachable) */}
           {isOnlineBackend && (
             <form
@@ -194,7 +245,6 @@ export function SettingsDrawer({
               <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
                 {t.cloudAccountHeading}
               </div>
-              {/* 16px on mobile prevents iOS Safari auto-zoom */}
               <input
                 type="email"
                 value={email}

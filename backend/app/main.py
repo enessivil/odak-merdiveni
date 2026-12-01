@@ -1,4 +1,6 @@
 from contextlib import asynccontextmanager
+import time
+import uuid
 
 from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -41,8 +43,13 @@ app.add_middleware(
 
 
 @app.middleware("http")
-async def add_security_headers(request: Request, call_next) -> Response:
+async def add_security_and_trace_headers(request: Request, call_next) -> Response:
+    req_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+    t0 = time.perf_counter()
     response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    response.headers.setdefault("X-Request-ID", req_id)
+    response.headers.setdefault("X-Process-Time-Ms", f"{elapsed_ms:.2f}")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -52,6 +59,17 @@ async def add_security_headers(request: Request, call_next) -> Response:
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ladder.router, prefix=settings.API_V1_PREFIX)
 app.include_router(privacy.router, prefix=settings.API_V1_PREFIX)
+
+
+@app.get("/", tags=["System"])
+async def root_descriptor() -> dict[str, str]:
+    return {
+        "service": settings.PROJECT_NAME,
+        "version": settings.VERSION,
+        "docs": "/docs",
+        "health": "/health",
+        "api_prefix": settings.API_V1_PREFIX,
+    }
 
 
 @app.get("/health", tags=["System"])

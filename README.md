@@ -1,56 +1,58 @@
 <div align="center">
 
-<img src="./frontend/public/og-card.png" width="100%" alt="Odak Merdiveni — Focus Ladder Cover" />
+# Odak Merdiveni / Focus Ladder
 
-<br /><br />
+[![Odak Merdiveni Vitrin Kapak Görseli](./assets/banner.png)](https://enessivil.github.io/odak-merdiveni/)
 
-# Odak Merdiveni (Focus Ladder)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-2563EB?style=for-the-badge&logoColor=white)](https://enessivil.github.io/odak-merdiveni/)
+[![Deploy Pages](https://img.shields.io/github/actions/workflow/status/enessivil/odak-merdiveni/deploy-pages.yml?branch=main&label=Pages&style=for-the-badge&color=111111)](https://github.com/enessivil/odak-merdiveni/actions/workflows/deploy-pages.yml)
+[![CI Status](https://img.shields.io/github/actions/workflow/status/enessivil/odak-merdiveni/ci.yml?branch=main&label=CI_%26_Tests&style=for-the-badge&color=111111)](https://github.com/enessivil/odak-merdiveni/actions/workflows/ci.yml)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/enessivil/odak-merdiveni/codeql.yml?branch=main&label=CodeQL&style=for-the-badge&color=111111)](https://github.com/enessivil/odak-merdiveni/actions/workflows/codeql.yml)
+[![Latest Release](https://img.shields.io/github/v/release/enessivil/odak-merdiveni?style=for-the-badge&color=111111)](https://github.com/enessivil/odak-merdiveni/releases/latest)
+[![Offline PWA](https://img.shields.io/badge/PWA-100%25_Offline-2E8B63?style=for-the-badge)](https://enessivil.github.io/odak-merdiveni/)
+[![Zero CDN](https://img.shields.io/badge/External_CDN-Zero-111111?style=for-the-badge)](./SECURITY.md)
+[![MIT License](https://img.shields.io/github/license/enessivil/odak-merdiveni?style=for-the-badge&color=111111)](./LICENSE)
 
-**Beyin sisi ve parçalanmış dikkatle mücadele için bilimsel bilişsel akıcılık ilkeleriyle tasarlanmış 7 basamaklı progresif odak, okuma, nefes ve göz odağı enstrümanı.**
-
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-enessivil.github.io%2Fodak--merdiveni-2563EB?style=flat-square)](https://enessivil.github.io/odak-merdiveni/)
-[![CI](https://github.com/enessivil/odak-merdiveni/actions/workflows/ci.yml/badge.svg)](https://github.com/enessivil/odak-merdiveni/actions/workflows/ci.yml)
-[![Deploy Pages](https://github.com/enessivil/odak-merdiveni/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/enessivil/odak-merdiveni/actions/workflows/deploy-pages.yml)
-[![PWA Ready](https://img.shields.io/badge/PWA-Offline--First-2E8B63?style=flat-square)](https://enessivil.github.io/odak-merdiveni/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-8E9099?style=flat-square)](./LICENSE)
-
-[Canlı Demo (GitHub Pages)](https://enessivil.github.io/odak-merdiveni/) · [Tasarım Sistemi (`DESIGN.md`)](./docs/DESIGN.md) · [Üretim Standartları (`PRODUCTION_PLAYBOOK.md`)](./docs/PRODUCTION_PLAYBOOK.md) · [REST API Özeti](#rest-api-özeti-apiv1)
+**[🇹🇷 Türkçe](#-türkçe) • [🇬🇧 English](#-english)**
 
 </div>
 
 ---
 
-## Neden Odak Merdiveni?
+## 🇹🇷 Türkçe
 
-Çoğu odak ve meditasyon uygulaması kullanıcıyı sahte puanlar, ateş ikonları, gürültülü grafikler ve sözdebilim ("432 Hz") iddialarıyla tekrar dopamin döngüsüne sokar. **Odak Merdiveni**, bilişsel psikoloji ve HCI ilkeleri üzerine inşa edilmiş sessiz bir **zihin enstrümanıdır**:
+**Odak Merdiveni**, beyin sisi ve parçalanmış dikkatle mücadele etmek için bilişsel psikoloji ve HCI ilkeleriyle tasarlanmış; sahte oyunlaştırma, reklam ve dış CDN bağımlılığı barındırmayan **7 basamaklı progresif odak, okuma, nefes ve göz odağı enstrümanıdır**. GitHub Pages üzerinde %100 sunucusuz çevrimdışı PWA olarak çalışır; Docker ile ayağa kaldırıldığında **FastAPI + PostgreSQL 16** tam yığın mimarisine otomatik bağlanır.
 
-- **Marka Amblemi (`01 · Yükseliş Çizgisi`):** Üç kademeli diyagonal mimari çizgi ve zirvede tek izole İznik Kobaltı (`#2563EB`) odak noktası.
-- **İkili İmza Tema (60-30-10):** Saf AMOLED Gece (`#000000`, halasyonu önleyen kırık beyaz `#ECE9E2`) ve Gündüz Kâğıdı (`#F5F3EE`) arasında 320 ms dairesel geçiş (`prefers-reduced-motion` uyumlu).
-- **7 Kademeli Bilimsel Akış:**
-  1. `01 · Bir Cümle` (15 sn) — Bilişsel eşik kalibrasyonu + hatırlama kontrolü
-  2. `02 · Bir Paragraf` (1 dk) — Kesintisiz tekil dikkat + WPM ölçümü
-  3. `03 · Bir Sayfa` (3 dk) — Çok paragraflı okuma + **Paragraf Odağı** (`↑`/`↓`)
-  4. `04 · Uzun Metin` (5 dk) — Sürekli akış ve kapatma disiplini
-  5. `05 · Nefes Meditasyonu` (3 dk) — 72 çizgili İsviçre kronometre kadranı, kobalt faz yayı, iç içe 8 köşeli Kündekari yıldızları ve gerçek **Web Audio API** Pembe / Kahverengi gürültü sentezleyicisi
-  6. `06 · Derin Meditasyon` (6 dk) — Uzun 4-4-6 diyafram ritmi
-  7. `07 · Göz Odağı` (2 dk) — Retina DPR Canvas üzerinde kesikli Bernoulli sonsuzluk eğrisi görsel takibi, yakın-uzak odaklanma ve **20-20-20** ergonomisi
-- **Çift Modlu (Offline-First ↔ Full-Stack) Mimari:** `VITE_API_URL` boş bırakıldığında (GitHub Pages) %100 çevrimdışı yerel modda çalışır; FastAPI adresi verildiğinde anonim JWT oturumuyla otomatik senkronize olur, bağlantı kesilirse sessizce yerel moda düşer.
-- **Adaptif Zorluk & Ateşman Okunabilirlik Motoru:** Son 7 günlük hatırlama doğruluğuna göre otomatik zorluk seviyesi (`Tier 1 → 2`) ve Ateşman (1997) Türkçe okunabilirlik puanlaması.
-- **KVKK & Gizlilik Öncelikli:** Tek tıkla tüm veriyi JSON dışa aktarma (`/privacy/export`), kalıcı hesap ve veri silme (`/privacy/account`), isteğe bağlı e-posta + parola ile kalıcı hesaba yükseltme.
+🌐 **Canlı Uygulama:** **[https://enessivil.github.io/odak-merdiveni/](https://enessivil.github.io/odak-merdiveni/)**
 
-> Bilimsel bilişsel akıcılık ilkeleriyle tasarlandı · Tıbbi tanı veya tedavi yerine geçmez.
+### Öne Çıkan Özellikler (v1.0.0)
 
----
+- **Enstrüman Tasarım Sistemi (`DESIGN.md`):** Saf AMOLED Gece (`#000000`, optik halasyonu önleyen `#ECE9E2` kırık beyaz metin), `1px` yapısal sınır çizgileri, tek izole İznik Kobaltı (`#2563EB`) vurgu aksiyonu ve 320 ms dairesel geçişli **Gündüz Kâğıdı (`#F5F3EE`)** ikiz teması.
+- **7 Kademeli Progresif Akış:** `01 Bir Cümle (15 sn)` → `02 Bir Paragraf (1 dk)` → `03 Bir Sayfa (3 dk)` → `04 Uzun Metin (5 dk)` → `05 Nefes Meditasyonu (3 dk)` → `06 Derin Meditasyon (6 dk)` → `07 Göz Odağı (2 dk)`.
+- **Paragraf Odaklı Sessiz Okuma & Dürüst Telemetri:** Maksimum `60ch` sola dayalı editoryal okuma sütunu, çok paragraflı metinlerde `↑`/`↓` tuşlarıyla çalışan **Paragraf Odağı**, gerçekçi okuma eşiği koruması (`K/DK`) ve dürüst **ilk-deneme kavrama doğruluğu** kaydı.
+- **72 Çizgili Kündekari Nefes Kadranı & Web Audio DSP:** İsviçre kronometre kadranı, kobalt faz ilerleme yayı, iç içe 8 köşeli Kündekari yıldız geometrisi ve tarayıcı içinde yerel sentezlenen **Pembe / Kahverengi Gürültü** + canlı ses fader'ı (sözdebilim frekansları yok).
+- **Retina DPR Göz Odağı Kalibrasyonu:** 1. aşamada kesikli Bernoulli sonsuzluk eğrisi görsel takibi, 2. aşamada yakın-uzak odak referans çemberleri ve **20-20-20** görsel ergonomi rehberi.
+- **Adaptif Zorluk & Ateşman Okunabilirlik Motoru:** Son 7 günlük kavrama başarısına göre otomatik `Seviye 01 → 02` metin yükseltmesi, yerel saat dilimli seri (`streak`) + 1 günlük dondurma (`freeze`) koruması ve Ateşman (1997) Türkçe okunabilirlik puanlaması.
+- **Çift Modlu Mimari (`Offline PWA` ↔ `Full-Stack API`):** `VITE_API_URL` boşken %100 yerel (`localStorage` + `sw.js`); tanımlıyken anonim JWT oturumuyla FastAPI + SQLAlchemy 2.0 Async + PostgreSQL sunucusuna otomatik senkronizasyon.
+- **Sıfır Dış CDN & Sertleştirilmiş CSP:** Fontlar (`Instrument Serif`, `Newsreader`, `Inter`, `JetBrains Mono`) yerel WOFF2 olarak gömülüdür; sıkı `Content-Security-Policy`, CI içi otomatik DOM-XSS / Sıfır-CDN denetimi ve **CodeQL** statik güvenlik analizi aktiftir.
 
-## Sistem Mimarisi
+### Ekran Görüntüleri
+
+| 01 · AMOLED Gece Ana Ekranı (55/45 Düzen) | 02 · Gündüz Kâğıdı İkiz Teması |
+| :---: | :---: |
+| ![AMOLED Gece Ana Ekranı](./assets/01-amoled-home.png) | ![Gündüz Kâğıdı Ana Ekranı](./assets/02-paper-home.png) |
+| **03 · Kündekari 72 Çizgili Nefes Enstrümanı** | **04 · Retina Bernoulli Göz Odağı** |
+| ![Kündekari Nefes Enstrümanı](./assets/03-kundekari-breathing.png) | ![Retina Göz Odağı](./assets/04-gaze-focus.png) |
+
+### Sistem Mimarisi
 
 ```mermaid
 flowchart LR
-    User["Tarayıcı / PWA<br/>React 18 + TS + Tailwind"]
+    User["Tarayıcı / Offline PWA<br/>React 18 + TS + Tailwind + WOFF2"]
     Adapter["LadderAdapter<br/>(repository.ts)"]
-    Local["LocalStorage<br/>%100 Offline Mod<br/>(GitHub Pages)"]
-    Nginx["Nginx Reverse Proxy<br/>:8080 · Gzip + Security Headers"]
-    API["FastAPI + SQLAlchemy 2.0 Async<br/>:8000 · JWT + Ateşman Motoru"]
+    Local["LocalStorage + Service Worker<br/>%100 Sunucusuz Mod (GitHub Pages)"]
+    Nginx["Nginx Reverse Proxy (:8080)<br/>Gzip · Immutable Cache · Strict CSP"]
+    API["FastAPI + SQLAlchemy 2.0 Async (:8000)<br/>JWT · bcrypt · Ateşman & Adaptif Motor"]
     DB[("PostgreSQL 16<br/>Alembic Migrations")]
 
     User --> Adapter
@@ -60,122 +62,91 @@ flowchart LR
     API --> DB
 ```
 
-### Dizin Yapısı
+### Hızlı Kurulum & Çalıştırma
 
-```text
-odak-merdiveni/
-├── .github/
-│   ├── workflows/
-│   │   ├── ci.yml                # Backend (Alembic + Pytest) & Frontend (Typecheck + Vitest + Build)
-│   │   └── deploy-pages.yml      # Otomatik https://enessivil.github.io/odak-merdiveni yayını
-│   ├── ISSUE_TEMPLATE/           # Hata bildirimi & özellik önerisi şablonları
-│   └── pull_request_template.md
-├── backend/                      # FastAPI + SQLAlchemy 2.0 Async + Alembic + PostgreSQL
-│   ├── alembic/
-│   │   └── versions/0001_initial_schema.py
-│   ├── app/
-│   │   ├── api/v1/               # auth, ladder, privacy uç noktaları
-│   │   ├── core/                 # config, JWT & bcrypt güvenlik katmanı
-│   │   ├── db/                   # async engine & TR/EN çok kademeli seed
-│   │   ├── models/               # 5 çekirdek tablo (users, contents, focus_sessions, adaptive_profiles, user_settings)
-│   │   ├── schemas/              # Pydantic v2 doğrulama şemaları
-│   │   └── services/             # Ateşman okunabilirlik & Adaptif Merdiven Motoru
-│   ├── tests/                    # Pytest async entegrasyon & birim testleri
-│   ├── pyproject.toml            # Pytest & Ruff yapılandırması
-│   └── Dockerfile
-├── frontend/                     # React 18 + TypeScript + Vite + Tailwind CSS + Vitest
-│   ├── public/                   # favicon.svg, manifest.webmanifest, og-card.svg
-│   ├── src/
-│   │   ├── components/           # Logo 01, Header, HomeView, 7 basamak ekranları, SettingsDrawer
-│   │   ├── data/                 # Offline TR/EN içerik paketi ve i18n
-│   │   ├── services/             # Çift modlu LadderAdapter & Web Audio gürültü sentezleyici
-│   │   └── test/                 # Vitest + Testing Library testleri
-│   ├── nginx.conf                # Gzip, immutable asset cache, güvenlik başlıkları, /api proxy
-│   └── Dockerfile
-├── docs/DESIGN.md                # Bilimsel tasarım sistemi anayasası
-├── docker-compose.yml            # PostgreSQL 16 + FastAPI + Nginx tek komut kurulumu
-├── CONTRIBUTING.md
-├── SECURITY.md
-└── LICENSE
-```
-
----
-
-## Kurulum ve Çalıştırma
-
-### 1. Tek Komutla Full-Stack (Docker)
-
+**1. Tek Komutla Full-Stack (Docker: PostgreSQL 16 + FastAPI + Nginx)**
 ```bash
 cp .env.example .env
 docker compose up --build
+# Web Arayüzü: http://localhost:8080  |  OpenAPI Docs: http://localhost:8000/docs
 ```
 
-- **Web Arayüzü:** `http://localhost:8080`
-- **Swagger / OpenAPI:** `http://localhost:8000/docs`
-- **Sağlık & Hazırlık Kontrolü:** `http://localhost:8000/health` ve `http://localhost:8000/health/ready`
-
-### 2. Sadece Frontend (Offline / GitHub Pages Modu)
-
+**2. Sadece Frontend (Çevrimdışı PWA / GitHub Pages Modu)**
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev       # http://localhost:5173
-npm test          # Vitest birim & akış testleri
-npm run build     # TypeScript kontrol + Vite üretim derlemesi
+npm test          # Vitest birim & uçtan uca akış testleri
+npm run build     # Strict TypeScript + Vite üretim derlemesi
 ```
 
-### 3. Backend Geliştirme, Migrasyon & Testler
+**3. Backend Geliştirme, Migrasyon & Güvenlik Kapısı**
+```bash
+python scripts/verify_security.py   # CSP, DOM-XSS ve Sıfır-CDN denetimi
+cd backend
+python -m venv .venv && .venv\Scripts\activate   # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+alembic upgrade head
+pytest -v
+```
+
+### Klavye Kısayolları & REST API (`/api/v1`)
+
+| Tuş | İşlev | Metot & Uç Nokta | Açıklama |
+| --- | --- | --- | --- |
+| `Enter` | Aktif basamağı başlat / Sonraki adım | `GET /health` · `/health/ready` | Servis sağlığı ve DB hazırlık kontrolü |
+| `Space` | Okumayı bitir / Nefes & Göz duraklat | `POST /api/v1/auth/anonymous` | Sıfır sürtünmeli anonim JWT oturumu |
+| `1` – `3` | Hatırlama seçeneğini işaretle | `POST /api/v1/auth/upgrade` · `/login` | E-posta + parola yükseltme ve giriş |
+| `↑` / `↓` | Paragraf Odağı arası geçiş | `GET /api/v1/ladder/today` | Adaptif seviyeye uygun 7 basamak planı |
+| `Esc` | Merdivene dön / Çekmeceyi kapat | `POST /api/v1/sessions` | Oturum, WPM, seri ve seviye güncelleme |
+| — | — | `GET /api/v1/analytics/summary` | 7 günlük odak, WPM ve kavrama özeti |
+| — | — | `GET` · `PUT /api/v1/settings` | Tema, dil, ses ve ölçek senkronizasyonu |
+| — | — | `GET /privacy/export` · `DELETE /privacy/account` | KVKK JSON dışa aktarım & kalıcı silme |
+
+### Gizlilik, KVKK & Yasal Uyarı
+
+- **Sıfır Veri İletimi (Çevrimdışı Mod):** GitHub Pages sürümünde tüm ilerleme, ayar ve istatistikler yalnızca tarayıcınızın yerel depolama alanında (`localStorage`) tutulur; hiçbir dış sunucuya, font CDN'ine veya analitik servisine veri gönderilmez. **Ayarlar → Tüm Verileri Temizle** ile tek dokunuşta sıfırlanır. *(Not: Statik barındırıcı olan GitHub Pages, altyapı güvenliği amacıyla standart ziyaretçi IP kayıtları tutabilir.)*
+- **KVKK & Veri Taşınabilirliği:** Hem çevrimdışı hem de kendi barındırdığınız Full-Stack modunda tüm verilerinizi tek tıkla JSON formatında indirebilir ve hesabınızı kalıcı olarak silebilirsiniz.
+- **Tıbbi Sorumluluk Sınırı:** Odak Merdiveni bilimsel bilişsel akıcılık ve okuma/nefes egzersizi ilkeleriyle tasarlanmış bir odaklanma aracıdır; **tıbbi tanı, psikoterapi veya klinik tedavi yerine geçmez**.
+- **Açık Kaynak & Lisans:** MIT Lisansı altında "olduğu gibi" (*as-is*) sunulmaktadır. Tasarım kuralları için [docs/DESIGN.md](./docs/DESIGN.md), üretim standartları için [docs/PRODUCTION_PLAYBOOK.md](./docs/PRODUCTION_PLAYBOOK.md) belgelerine bakabilirsiniz.
+
+---
+
+## 🇬🇧 English
+
+**Focus Ladder (Odak Merdiveni)** is a privacy-first, **7-rung progressive cognitive training instrument** built to counter brain fog and fragmented attention through calm reading, comprehension recall, paced breathing, and smooth-pursuit visual exercises — with zero gamification bloat, zero ads, and zero external CDN requests. It runs **100% serverless & offline** as a PWA on GitHub Pages, and seamlessly upgrades to a **FastAPI + PostgreSQL 16** full-stack architecture via Docker.
+
+🌐 **Try Live:** **[https://enessivil.github.io/odak-merdiveni/](https://enessivil.github.io/odak-merdiveni/)**
+
+### Key Features (v1.0.0)
+
+- **Precision Instrument Design (`DESIGN.md`):** Pure AMOLED Obsidian (`#000000` with `#ECE9E2` Warm Alabaster ink to eliminate OLED halation), `1px` architectural hairlines, isolated İznik Cobalt (`#2563EB`) primary actions, and a **Warm Archival Paper (`#F5F3EE`)** daylight twin with a 320ms circular transition (`prefers-reduced-motion` compliant).
+- **7 Sequential Cognitive Rungs:** `01 One Sentence (15s)` → `02 One Paragraph (1m)` → `03 One Page (3m)` → `04 Long Text (5m)` → `05 Breath Meditation (3m)` → `06 Deep Meditation (6m)` → `07 Gaze Focus (2m)`.
+- **Editorial Reading Sanctuary & Honest Telemetry:** `60ch` left-aligned passages, keyboard-driven **Paragraph Focus** (`↑`/`↓`), realistic reading-pace thresholds (`WPM`), and true **first-try comprehension accuracy** tracking.
+- **72-Tick Kündekari Breathing Chronometer & Web Audio Synth:** Precision dial with cobalt phase progress arc, interlocking 8-point geometric hairline stars, and locally synthesized **Pink / Brown Noise** with live volume control (zero pseudoscience frequencies).
+- **Retina Gaze Calibration:** Stage 1 dashed Bernoulli lemniscate smooth pursuit, Stage 2 concentric near-far accommodation rings, and **20-20-20** visual ergonomics guidance.
+- **Adaptive Difficulty & Dual-Mode Adapter:** Automatically upgrades reading passages (`Tier 1 → Tier 2`) based on 7-day recall accuracy, tracks local-timezone streaks with 1-day freeze protection, and switches transparently between **Offline Local Mode** and **FastAPI + SQLAlchemy 2.0 Async + PostgreSQL**.
+- **Zero External CDNs & Hardened CSP:** Self-hosted WOFF2 typography (`@fontsource`), strict `Content-Security-Policy`, automated CI DOM-XSS / Zero-CDN security gate (`scripts/verify_security.py`), and GitHub **CodeQL** scanning.
+
+### Quick Start
 
 ```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-alembic upgrade head        # İlk şemayı uygula
-pytest -v                   # Async entegrasyon & birim testleri
-uvicorn app.main:app --reload
+# Full-Stack via Docker (PostgreSQL 16 + FastAPI + Nginx on http://localhost:8080)
+cp .env.example .env && docker compose up --build
+
+# Offline-First Frontend Only (http://localhost:5173)
+cd frontend && npm ci && npm run dev
 ```
 
----
+### Privacy, GDPR & Medical Disclaimer
 
-## Klavye Kısayolları
-
-| Ekran | Tuş | İşlev |
-| --- | --- | --- |
-| Ana Ekran | `Enter` | Sıradaki aktif basamağı başlatır |
-| Okuma Odası | `Space` | Hatırlama sorusuna geçer |
-| Okuma Odası (Çok Paragraf) | `↑` / `↓` | Paragraf Odağı açıkken paragraflar arası geçiş |
-| Hatırlama Kontrolü | `1` / `2` / `3` · `Enter` | Seçenek işaretler / sonraki adıma geçer |
-| Nefes & Göz Odağı | `Space` · `Esc` | Duraklat / Devam Et · Merdivene dön |
-| Ayarlar Çekmecesi | `Esc` | Çekmeceyi kapatır |
+- **Client-Side Only on GitHub Pages:** All sessions and preferences remain strictly in your device's `localStorage` with zero external font/analytics/tracking requests, 1-click JSON export, and two-step permanent wipe. *(Note: GitHub Pages as static host may log visitor IP addresses for infrastructure security.)*
+- **Non-Medical Instrument:** Designed around empirical cognitive fluency and visual ergonomics principles; **not a medical device, diagnosis, or clinical treatment**.
 
 ---
 
-## REST API Özeti (`/api/v1`)
+## 🤝 Katkıda Bulunma / Contributing
 
-| Metot | Uç Nokta | Açıklama |
-| --- | --- | --- |
-| `GET` | `/health` · `/health/ready` | Servis sağlığı ve veritabanı bağlantı kontrolü |
-| `POST` | `/api/v1/auth/anonymous` | Sıfır sürtünmeli anonim cihaz oturumu (JWT) oluşturur |
-| `POST` | `/api/v1/auth/upgrade` | Anonim oturumu e-posta + parola ile kalıcı hesaba yükseltir |
-| `POST` | `/api/v1/auth/login` | Kalıcı hesap ile giriş yapar |
-| `GET` | `/api/v1/ladder/today` | Kullanıcının adaptif seviyesine uygun 7 basamaklı günlük planını döner |
-| `POST` | `/api/v1/sessions` | Tamamlanan oturumu kaydeder, WPM, seri ve zorluk seviyesini günceller |
-| `GET` | `/api/v1/analytics/summary` | 7 günlük odak süresi, ortalama WPM ve hatırlama doğruluğunu döner |
-| `GET/PUT` | `/api/v1/settings` | Tema, dil, ses ve erişilebilirlik tercihlerini senkronize eder |
-| `GET` | `/api/v1/privacy/export` | KVKK uyumlu tüm kullanıcı verisini JSON olarak dışa aktarır |
-| `DELETE` | `/api/v1/privacy/account` | Tüm oturum, ayar ve profil kayıtlarını kalıcı olarak siler |
+Katkı kuralları için [CONTRIBUTING.md](./CONTRIBUTING.md), davranış ilkeleri için [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) ve güvenlik bildirimleri için [SECURITY.md](./SECURITY.md) dosyalarını inceleyebilirsiniz. Tüm Pull Request'ler dış CDN eklememe, sıkı CSP koruma ve `python scripts/verify_security.py` + `pytest` + `vitest` kapılarından geçme şartına tabidir.
 
----
-
-## GitHub Pages Yayını (`https://enessivil.github.io/odak-merdiveni`)
-
-1. Repoyu GitHub'da `enessivil/odak-merdiveni` adıyla oluşturup `main` dalına gönderin.
-2. GitHub repo ayarlarından **Settings → Pages → Build and deployment → Source: GitHub Actions** seçeneğini aktif edin.
-3. [.github/workflows/deploy-pages.yml](./.github/workflows/deploy-pages.yml) iş akışı `VITE_API_URL=""` ve `VITE_BASE_PATH="/odak-merdiveni/"` ile derleme alıp canlı uygulamayı otomatik olarak `https://enessivil.github.io/odak-merdiveni/` adresinde yayınlar.
-
----
-
-## Katkı & Lisans
-
-Katkı rehberi için [CONTRIBUTING.md](./CONTRIBUTING.md), güvenlik bildirimleri için [SECURITY.md](./SECURITY.md) dosyasına göz atabilirsiniz. Bu proje [MIT Lisansı](./LICENSE) ile lisanslanmıştır.
+📜 **Lisans / License:** [MIT](./LICENSE)

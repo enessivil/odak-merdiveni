@@ -122,6 +122,26 @@ export function savePreferences(prefs: UserPreferences): void {
   localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
 }
 
+function buildRecentDaysStrip(doneByDate: Record<string, number[]>): Array<{
+  date: string;
+  label: string;
+  done_count: number;
+}> {
+  const out: Array<{ date: string; label: string; done_count: number }> = [];
+  const now = new Date();
+  for (let offset = 6; offset >= 0; offset--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+    const iso = todayLocalISO(d);
+    const label = iso.slice(8, 10);
+    out.push({
+      date: iso,
+      label,
+      done_count: (doneByDate[iso] ?? []).length,
+    });
+  }
+  return out;
+}
+
 function computeLocalAnalytics(days = 7): AnalyticsSummary {
   const state = readLocalState();
   const cutoff = Date.now() - days * 86_400_000;
@@ -147,6 +167,7 @@ function computeLocalAnalytics(days = 7): AnalyticsSummary {
     recall_accuracy_pct: recallPct,
     streak_count: state.streakCount,
     current_level: level,
+    recent_days: buildRecentDaysStrip(state.doneByDate),
   };
 }
 

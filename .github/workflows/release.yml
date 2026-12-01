@@ -1,0 +1,41 @@
+name: Publish GitHub Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag version to release (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create Bilingual GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package Offline Web Bundle
+        working-directory: frontend
+        env:
+          VITE_API_URL: ""
+          VITE_BASE_PATH: "./"
+        run: |
+          npm ci
+          npm run build
+          cd dist && zip -r ../../odak-merdiveni-pwa-offline.zip .
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name != 'main' && github.ref_name || inputs.tag }}
+          name: "${{ github.ref_name != 'main' && github.ref_name || inputs.tag }} — Bilimsel Odak Enstrümanı, Çift Modlu Full-Stack & Offline PWA (TR/EN)"
+          body_path: CHANGELOG.md
+          files: odak-merdiveni-pwa-offline.zip
+          generate_release_notes: false

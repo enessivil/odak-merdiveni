@@ -49,6 +49,12 @@ def test_atesman_and_wpm_helpers():
 async def test_health_readiness_and_security_headers():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
+        root = await client.get("/")
+        assert root.status_code == 200
+        assert root.json()["docs"] == "/docs"
+        assert "x-request-id" in root.headers
+        assert "x-process-time-ms" in root.headers
+
         h = await client.get("/health")
         assert h.status_code == 200
         assert h.json()["status"] == "ok"

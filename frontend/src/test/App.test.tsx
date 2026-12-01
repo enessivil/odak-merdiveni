@@ -43,12 +43,12 @@ describe("Odak Merdiveni App Flow", () => {
     expect(proceedBtn).toBeDisabled();
 
     // Toggle language LIVE mid-reading -> passage immediately updates to English!
-    fireEvent.click(screen.getByRole("button", { name: "TR / en" }));
+    fireEvent.click(screen.getByRole("button", { name: /Switch to English/i }));
     vi.useRealTimers();
     expect(await screen.findByText(/Attention behaves like a muscle/i)).toBeInTheDocument();
 
     // Toggle back to Turkish and unlock Preview Mode to proceed immediately
-    fireEvent.click(screen.getByRole("button", { name: "tr / EN" }));
+    fireEvent.click(screen.getByRole("button", { name: /Türkçeye geç/i }));
     expect(await screen.findByText(/Dikkat bir kas gibidir/i)).toBeInTheDocument();
 
     // Wait 3.2s or enable Preview Mode to test recall wrong -> reread -> correct flow

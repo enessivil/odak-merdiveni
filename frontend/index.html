@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
+    />
     <meta name="theme-color" content="#000000" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -17,7 +21,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
 
-    <!-- Open Graph / Social Preview (PNG for universal WhatsApp/X/LinkedIn/GitHub rendering) -->
+    <!-- Open Graph / Social Preview -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Odak Merdiveni" />
     <meta property="og:title" content="Odak Merdiveni — 7 Basamaklı Bilimsel Odak Enstrümanı" />
@@ -39,14 +43,6 @@
       content="7 basamaklı bilimsel bilişsel akıcılık, okuma, nefes ve görsel odak enstrümanı."
     />
     <meta name="twitter:image" content="https://enessivil.github.io/odak-merdiveni/og-card.png" />
-
-    <!-- Editorial & Technical Typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body class="bg-canvas text-ink font-sans antialiased selection:bg-cobalt/25 selection:text-ink">
     <div id="root"></div>

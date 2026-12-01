@@ -4,6 +4,7 @@
 
 :root,
 [data-theme="obsidian"] {
+  color-scheme: dark;
   --bg-canvas: #000000;
   --bg-surface: #0b0b0d;
   --bg-plate: #121216;
@@ -20,6 +21,7 @@
 }
 
 [data-theme="paper"] {
+  color-scheme: light;
   --bg-canvas: #f5f3ee;
   --bg-surface: #ffffff;
   --bg-plate: #ebe8e0;

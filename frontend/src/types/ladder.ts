@@ -61,6 +61,7 @@ export interface AnalyticsSummary {
   recall_accuracy_pct: number | null;
   streak_count: number;
   current_level: number;
+  recent_days?: Array<{ date: string; label: string; done_count: number }>;
 }
 
 export interface UserPreferences {
