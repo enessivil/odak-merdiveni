@@ -1,0 +1,11 @@
+name: Özellik Önerisi (Feature Request)
+description: Yeni okuma metni, erişilebilirlik veya mimari geliştirme önerin.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Öneri ve Bilimsel / UX Gerekçesi
+      placeholder: Önerdiğiniz özelliğin Odak Merdiveni'nin sade zihin enstrümanı felsefesine nasıl katkı sağlayacağını açıklayın.
+    validations:
+      required: true

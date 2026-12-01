@@ -1,0 +1,31 @@
+name: Hata Bildirimi (Bug Report)
+description: Beklenmeyen bir davranışı veya hatayı raporlayın.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Hata Özeti
+      placeholder: Ne olduğunu ve ne beklediğinizi kısaca açıklayın.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Yeniden Üretme Adımları
+      placeholder: |
+        1. '...' sayfasına gidin
+        2. '...' butonuna tıklayın
+        3. Hatayı gözlemleyin
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Çalışma Modu
+      options:
+        - GitHub Pages (Offline)
+        - Docker Full-Stack
+        - Yerel Geliştirme (Frontend + Backend)
+    validations:
+      required: true

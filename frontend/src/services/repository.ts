@@ -1,0 +1,417 @@
+import { OFFLINE_CONTENTS } from "../data/contentSeed";
+import {
+  AnalyticsSummary,
+  LadderStep,
+  LangCode,
+  SessionSubmission,
+  TodayLadder,
+  UserPreferences,
+} from "../types/ladder";
+
+const STORAGE_KEY = "odak_merdiveni_state_v1";
+const PREFS_KEY = "odak_merdiveni_prefs_v1";
+const TOKEN_KEY = "odak_merdiveni_jwt";
+const DEVICE_KEY = "odak_merdiveni_device_id";
+
+interface LocalState {
+  doneByDate: Record<string, number[]>;
+  streakCount: number;
+  lastActiveDate: string | null;
+  wpms: number[];
+  sessions: Array<SessionSubmission & { created_at: string; wpm: number | null }>;
+}
+
+const DEFAULT_PREFS: UserPreferences = {
+  theme: "obsidian",
+  lang: "tr",
+  reduced_motion: false,
+  ambient_sound: "silent",
+  font_scale: "normal",
+  preview_mode: false,
+};
+
+function todayISO(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getOrCreateDeviceId(): string {
+  let id = localStorage.getItem(DEVICE_KEY);
+  if (!id) {
+    id =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `dev-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    localStorage.setItem(DEVICE_KEY, id);
+  }
+  return id;
+}
+
+function readLocalState(): LocalState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw) as LocalState;
+  } catch {
+    // ignore corrupted storage
+  }
+  return { doneByDate: {}, streakCount: 0, lastActiveDate: null, wpms: [], sessions: [] };
+}
+
+function writeLocalState(state: LocalState): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+export function loadPreferences(): UserPreferences {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (raw) return { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<UserPreferences>) };
+  } catch {
+    // ignore corrupted storage
+  }
+  return DEFAULT_PREFS;
+}
+
+export function savePreferences(prefs: UserPreferences): void {
+  localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+}
+
+function computeLocalAnalytics(days = 7): AnalyticsSummary {
+  const state = readLocalState();
+  const cutoff = Date.now() - days * 86_400_000;
+  const recent = state.sessions.filter((s) => new Date(s.created_at).getTime() >= cutoff);
+  const totalSec = recent.reduce((sum, s) => sum + s.duration_sec, 0);
+  const wpms = recent.map((s) => s.wpm).filter((v): v is number => typeof v === "number");
+  const recalls = recent
+    .map((s) => s.recall_correct)
+    .filter((v): v is boolean => typeof v === "boolean");
+
+  const recallPct =
+    recalls.length > 0
+      ? Math.round((recalls.filter(Boolean).length / recalls.length) * 1000) / 10
+      : null;
+
+  const level =
+    recalls.length >= 4 && recallPct !== null && recallPct >= 85 ? 2 : 1;
+
+  return {
+    days_analyzed: days,
+    total_sessions: recent.length,
+    total_focus_minutes: Math.round((totalSec / 60) * 10) / 10,
+    avg_wpm: wpms.length > 0 ? Math.round(wpms.reduce((a, b) => a + b, 0) / wpms.length) : null,
+    recall_accuracy_pct: recallPct,
+    streak_count: state.streakCount,
+    current_level: level,
+  };
+}
+
+function buildOfflineLadder(lang: LangCode, previewMode: boolean): TodayLadder {
+  const state = readLocalState();
+  const today = todayISO();
+  const doneSet = new Set(state.doneByDate[today] ?? []);
+  const firstOpen = [1, 2, 3, 4, 5, 6, 7].find((i) => !doneSet.has(i)) ?? 8;
+  const contents = OFFLINE_CONTENTS[lang];
+  const durations = [15, 60, 180, 300, 180, 360, 120];
+
+  const nonRead: Record<number, { title: string; subtitle: string; type: "med" | "eye" }> =
+    lang === "tr"
+      ? {
+          5: { title: "Nefes Meditasyonu", subtitle: "4-4-6 diyafram dengesi", type: "med" },
+          6: { title: "Derin Meditasyon", subtitle: "Uzun zihinsel durulma", type: "med" },
+          7: { title: "Göz Odağı", subtitle: "Görsel takip ve 20-20-20", type: "eye" },
+        }
+      : {
+          5: { title: "Breath Meditation", subtitle: "4-4-6 diaphragmatic cadence", type: "med" },
+          6: { title: "Deep Meditation", subtitle: "Extended mental stillness", type: "med" },
+          7: { title: "Gaze Focus", subtitle: "Smooth pursuit & 20-20-20", type: "eye" },
+        };
+
+  const steps: LadderStep[] = [1, 2, 3, 4, 5, 6, 7].map((idx) => {
+    const status = doneSet.has(idx)
+      ? "completed"
+      : idx === firstOpen || previewMode
+        ? "active"
+        : "locked";
+
+    if (idx <= 4) {
+      const c = contents[idx - 1];
+      return {
+        step_index: idx,
+        step_type: "read",
+        title: c.title,
+        subtitle: c.subtitle,
+        duration_sec: durations[idx - 1],
+        status,
+        content: c,
+      };
+    }
+
+    const meta = nonRead[idx];
+    return {
+      step_index: idx,
+      step_type: meta.type,
+      title: meta.title,
+      subtitle: meta.subtitle,
+      duration_sec: durations[idx - 1],
+      status,
+      content: null,
+    };
+  });
+
+  const avgWpm =
+    state.wpms.length > 0
+      ? Math.round(state.wpms.reduce((a, b) => a + b, 0) / state.wpms.length)
+      : null;
+
+  const analytics = computeLocalAnalytics(7);
+
+  return {
+    today,
+    streak_count: state.streakCount,
+    streak_freeze_left: 1,
+    current_level: analytics.current_level,
+    completed_count: doneSet.size,
+    total_steps: 7,
+    avg_wpm: avgWpm,
+    steps,
+  };
+}
+
+export class LadderAdapter {
+  private readonly apiBase: string;
+  public isOnlineBackend = false;
+
+  constructor(apiBaseOverride?: string) {
+    const base = apiBaseOverride ?? import.meta.env.VITE_API_URL ?? "";
+    this.apiBase = base.replace(/\/$/, "");
+  }
+
+  private async ensureToken(): Promise<string | null> {
+    if (!this.apiBase) return null;
+    const existing = localStorage.getItem(TOKEN_KEY);
+    if (existing) return existing;
+
+    try {
+      const res = await fetch(`${this.apiBase}/auth/anonymous`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          device_id: getOrCreateDeviceId(),
+          timezone_name: Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Istanbul",
+        }),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { access_token: string };
+      localStorage.setItem(TOKEN_KEY, data.access_token);
+      return data.access_token;
+    } catch {
+      return null;
+    }
+  }
+
+  async getTodayLadder(lang: LangCode, previewMode: boolean): Promise<TodayLadder> {
+    if (this.apiBase) {
+      const token = await this.ensureToken();
+      if (token) {
+        try {
+          const res = await fetch(`${this.apiBase}/ladder/today?lang=${lang}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            this.isOnlineBackend = true;
+            const remote = (await res.json()) as TodayLadder;
+            if (previewMode) {
+              remote.steps = remote.steps.map((s) =>
+                s.status === "locked" ? { ...s, status: "active" } : s
+              );
+            }
+            return remote;
+          }
+        } catch {
+          // Graceful fallback to offline mode
+        }
+      }
+    }
+    this.isOnlineBackend = false;
+    return buildOfflineLadder(lang, previewMode);
+  }
+
+  async getAnalyticsSummary(days = 7): Promise<AnalyticsSummary> {
+    if (this.apiBase && this.isOnlineBackend) {
+      const token = await this.ensureToken();
+      if (token) {
+        try {
+          const res = await fetch(`${this.apiBase}/analytics/summary?days=${days}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            return (await res.json()) as AnalyticsSummary;
+          }
+        } catch {
+          // fallback to local calculation
+        }
+      }
+    }
+    return computeLocalAnalytics(days);
+  }
+
+  async submitSession(payload: SessionSubmission): Promise<void> {
+    // Always mirror locally for instant offline resilience
+    const state = readLocalState();
+    const today = todayISO();
+    const done = new Set(state.doneByDate[today] ?? []);
+
+    if (payload.completed) {
+      done.add(payload.step_index);
+      state.doneByDate[today] = Array.from(done).sort((a, b) => a - b);
+      if (state.lastActiveDate !== today) {
+        state.streakCount = state.lastActiveDate ? state.streakCount + 1 : 1;
+        state.lastActiveDate = today;
+      }
+    }
+
+    const wpm =
+      payload.step_type === "read" && payload.word_count && payload.duration_sec >= 3
+        ? Math.min(600, Math.max(30, Math.round((payload.word_count / payload.duration_sec) * 60)))
+        : null;
+    if (wpm) state.wpms.push(wpm);
+    state.sessions.push({ ...payload, created_at: new Date().toISOString(), wpm });
+    writeLocalState(state);
+
+    if (this.apiBase) {
+      const token = await this.ensureToken();
+      if (token) {
+        try {
+          await fetch(`${this.apiBase}/sessions`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(payload),
+          });
+          this.isOnlineBackend = true;
+        } catch {
+          this.isOnlineBackend = false;
+        }
+      }
+    }
+  }
+
+  async syncSettings(prefs: UserPreferences): Promise<void> {
+    if (!this.apiBase || !this.isOnlineBackend) return;
+    const token = await this.ensureToken();
+    if (!token) return;
+    try {
+      await fetch(`${this.apiBase}/settings`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          theme: prefs.theme,
+          lang: prefs.lang,
+          reduced_motion: prefs.reduced_motion,
+          ambient_sound: prefs.ambient_sound,
+          font_scale: prefs.font_scale,
+        }),
+      });
+    } catch {
+      // ignore offline
+    }
+  }
+
+  async upgradeAccount(email: string, password: string): Promise<boolean> {
+    if (!this.apiBase) return false;
+    const token = await this.ensureToken();
+    if (!token) return false;
+    try {
+      const res = await fetch(`${this.apiBase}/auth/upgrade`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!res.ok) return false;
+      const data = (await res.json()) as { access_token: string };
+      localStorage.setItem(TOKEN_KEY, data.access_token);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async loginAccount(email: string, password: string): Promise<boolean> {
+    if (!this.apiBase) return false;
+    try {
+      const res = await fetch(`${this.apiBase}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!res.ok) return false;
+      const data = (await res.json()) as { access_token: string };
+      localStorage.setItem(TOKEN_KEY, data.access_token);
+      this.isOnlineBackend = true;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async exportAllData(): Promise<string> {
+    if (this.apiBase && this.isOnlineBackend) {
+      const token = await this.ensureToken();
+      if (token) {
+        try {
+          const res = await fetch(`${this.apiBase}/privacy/export`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            return JSON.stringify(await res.json(), null, 2);
+          }
+        } catch {
+          // fallback to local export
+        }
+      }
+    }
+    return JSON.stringify(
+      {
+        exported_at: new Date().toISOString(),
+        mode: "offline-local",
+        preferences: loadPreferences(),
+        analytics: computeLocalAnalytics(7),
+        state: readLocalState(),
+      },
+      null,
+      2
+    );
+  }
+
+  async clearAllData(): Promise<void> {
+    if (this.apiBase && this.isOnlineBackend) {
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (token) {
+        try {
+          await fetch(`${this.apiBase}/privacy/account`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+        } catch {
+          // ignore
+        }
+      }
+    }
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+  }
+
+  resetTodayLocal(): void {
+    const state = readLocalState();
+    delete state.doneByDate[todayISO()];
+    writeLocalState(state);
+  }
+}
+
+export const ladderRepo = new LadderAdapter();

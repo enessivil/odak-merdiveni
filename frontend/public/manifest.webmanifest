@@ -1,0 +1,20 @@
+{
+  "name": "Odak Merdiveni — Focus Ladder",
+  "short_name": "Odak Merdiveni",
+  "description": "Bilimsel bilişsel akıcılık ilkeleriyle tasarlanmış 7 basamaklı progresif dikkat ve okuma enstrümanı.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
