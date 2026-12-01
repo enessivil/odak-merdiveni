@@ -9,6 +9,7 @@ export interface ReadingContent {
   id: number;
   slug: string;
   step_level: number;
+  difficulty_tier?: number;
   lang: LangCode;
   title: string;
   subtitle: string;
@@ -67,6 +68,7 @@ export interface UserPreferences {
   lang: LangCode;
   reduced_motion: boolean;
   ambient_sound: AmbientMode;
+  ambient_volume: number;
   font_scale: FontScale;
   preview_mode: boolean;
 }

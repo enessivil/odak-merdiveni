@@ -6,38 +6,50 @@ interface EyeFocusStageProps {
   step: LadderStep;
   lang: LangCode;
   reducedMotion: boolean;
+  previewMode: boolean;
+  shortcutsDisabled: boolean;
   onBack: () => void;
   onComplete: (durationSec: number) => void;
 }
+
+const MIN_EYE_SEC = 15;
 
 export function EyeFocusStage({
   step,
   lang,
   reducedMotion,
+  previewMode,
+  shortcutsDisabled,
   onBack,
   onComplete,
 }: EyeFocusStageProps) {
   const t = UI_COPY[lang];
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const elapsedRef = useRef(0);
+  const lastWholeSecRef = useRef(0);
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
   const [done, setDone] = useState(false);
 
+  const canFinishEarly = previewMode || elapsed >= MIN_EYE_SEC;
+
   useEffect(() => {
+    if (shortcutsDisabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onBack();
         return;
       }
-      if (e.code === "Space" && document.activeElement === document.body) {
+      const tag = (document.activeElement?.tagName ?? "").toUpperCase();
+      if (tag === "INPUT" || tag === "BUTTON") return;
+      if (e.code === "Space" && !done) {
         e.preventDefault();
         setPaused((p) => !p);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onBack]);
+  }, [done, onBack, shortcutsDisabled]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -55,7 +67,11 @@ export function EyeFocusStage({
         elapsedRef.current = Math.min(120, elapsedRef.current + dt);
       }
       const sec = elapsedRef.current;
-      setElapsed(Math.floor(sec));
+      const wholeSec = Math.floor(sec);
+      if (wholeSec !== lastWholeSecRef.current) {
+        lastWholeSecRef.current = wholeSec;
+        setElapsed(wholeSec);
+      }
 
       const rect = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
@@ -77,6 +93,7 @@ export function EyeFocusStage({
       const line = styles.getPropertyValue("--hairline").trim() || "#1d1d22";
       const strong = styles.getPropertyValue("--hairline-strong").trim() || "#2b2b33";
       const cobalt = styles.getPropertyValue("--accent-cobalt").trim() || "#2563eb";
+      const sage = styles.getPropertyValue("--accent-sage").trim() || "#2e8b63";
       const ink = styles.getPropertyValue("--ink-primary").trim() || "#ece9e2";
 
       ctx.fillStyle = bg;
@@ -135,6 +152,11 @@ export function EyeFocusStage({
         radius = reducedMotion ? 16 : 8 + 18 * (0.5 + 0.5 * Math.sin(sec * 1.2));
       } else {
         setDone(true);
+        ctx.strokeStyle = sage;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, 18, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.restore();
         return;
       }
@@ -169,6 +191,7 @@ export function EyeFocusStage({
   const remaining = Math.max(0, 120 - elapsed);
   const mins = String(Math.floor(remaining / 60)).padStart(2, "0");
   const secs = String(remaining % 60).padStart(2, "0");
+  const activeStage = elapsed < 60 ? 0 : 1;
 
   return (
     <div className="max-w-[920px] w-full mx-auto px-5 md:px-10 py-8 flex-1 flex flex-col justify-between view-enter">
@@ -190,34 +213,69 @@ export function EyeFocusStage({
         </span>
       </div>
 
-      <div className="my-8 flex flex-col gap-5">
+      <div className="my-6 sm:my-8 flex flex-col gap-5">
         <canvas
           ref={canvasRef}
-          className="w-full h-[320px] md:h-[380px] rounded-xl border border-hairline block"
+          className="w-full h-[290px] md:h-[360px] rounded-xl border border-hairline block"
         />
+
+        {/* 2-Stage Optical Timeline Bar */}
+        <div className="w-full max-w-[480px] mx-auto grid grid-cols-2 border border-hairline rounded-xl overflow-hidden bg-surface font-mono text-[11px]">
+          <div
+            className={`py-2.5 text-center border-r border-hairline transition-colors ${
+              !done && activeStage === 0 ? "bg-plate text-cobalt font-medium" : "text-muted"
+            }`}
+          >
+            {t.eyeStage1Label}
+          </div>
+          <div
+            className={`py-2.5 text-center transition-colors ${
+              !done && activeStage === 1 ? "bg-plate text-cobalt font-medium" : "text-muted"
+            }`}
+          >
+            {t.eyeStage2Label}
+          </div>
+        </div>
+
         <p className="font-serif text-[18px] text-ink text-center">
           {done ? t.eyeDone : elapsed < 60 ? t.eyeStage1 : t.eyeStage2}
         </p>
         <p className="font-mono text-[11px] text-muted text-center tracking-wide">{t.eyeRule}</p>
       </div>
 
-      <div className="pt-5 border-t border-hairline flex items-center justify-end gap-3">
-        {!done && (
+      <div className="pt-5 border-t border-hairline flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3">
+        {done ? (
           <button
             type="button"
-            onClick={() => setPaused((p) => !p)}
-            className="h-[52px] px-6 rounded-[14px] border border-hairline-strong bg-surface text-ink hover:bg-plate font-medium text-[15px] transition-colors"
+            onClick={() => onComplete(120)}
+            className="h-[52px] px-7 rounded-[14px] bg-cobalt hover:bg-cobalt-hover text-white font-medium text-[15px] transition-colors"
           >
-            {paused ? t.resume : t.pause}
+            {t.saveCompletedStep} →
           </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => setPaused((p) => !p)}
+              className="h-[48px] px-6 rounded-xl border border-hairline-strong bg-surface text-ink hover:bg-plate font-medium text-[14px] transition-colors"
+            >
+              {paused ? t.resume : t.pause}
+            </button>
+            <button
+              type="button"
+              disabled={!canFinishEarly}
+              onClick={() => onComplete(Math.max(1, elapsed))}
+              className={[
+                "h-[48px] px-6 rounded-xl font-medium text-[13px] transition-colors",
+                canFinishEarly
+                  ? "border border-cobalt bg-surface text-cobalt hover:bg-plate cursor-pointer"
+                  : "border border-hairline bg-surface text-muted cursor-not-allowed",
+              ].join(" ")}
+            >
+              {canFinishEarly ? t.finishStep : t.minEyeHint}
+            </button>
+          </>
         )}
-        <button
-          type="button"
-          onClick={() => onComplete(Math.max(1, elapsed))}
-          className="h-[52px] px-7 rounded-[14px] bg-cobalt hover:bg-cobalt-hover text-white font-medium text-[15px] transition-colors"
-        >
-          {t.finishStep}
-        </button>
       </div>
     </div>
   );

@@ -1,19 +1,26 @@
 import { useEffect, useState } from "react";
 import { UI_COPY } from "../data/i18n";
+import { minReadingSeconds } from "../services/repository";
 import { LadderStep, LangCode } from "../types/ladder";
 
 interface RecallStageProps {
   step: LadderStep;
   lang: LangCode;
   elapsedSec: number;
+  hadWrongAttempt: boolean;
+  shortcutsDisabled: boolean;
+  onWrongAttempt: () => void;
   onReread: () => void;
-  onComplete: (correct: boolean) => void;
+  onComplete: (firstTryCorrect: boolean) => void;
 }
 
 export function RecallStage({
   step,
   lang,
   elapsedSec,
+  hadWrongAttempt,
+  shortcutsDisabled,
+  onWrongAttempt,
   onReread,
   onComplete,
 }: RecallStageProps) {
@@ -24,33 +31,37 @@ export function RecallStage({
   const isAnswered = selected !== null;
   const isCorrect = content ? selected === content.correct_index : false;
 
+  const choose = (idx: number) => {
+    if (isAnswered || !content) return;
+    setSelected(idx);
+    if (idx !== content.correct_index) {
+      onWrongAttempt();
+    }
+  };
+
   useEffect(() => {
-    if (!content) return;
+    if (!content || shortcutsDisabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (!isAnswered && ["1", "2", "3"].includes(e.key)) {
         const idx = Number(e.key) - 1;
-        if (idx < content.options_json.length) setSelected(idx);
+        if (idx < content.options_json.length) choose(idx);
       } else if (isAnswered && isCorrect && e.key === "Enter") {
-        onComplete(true);
+        onComplete(!hadWrongAttempt);
       } else if (isAnswered && !isCorrect && e.key === "Enter") {
         onReread();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [content, isAnswered, isCorrect, onComplete, onReread]);
+  });
 
   if (!content) return null;
 
+  const minSec = minReadingSeconds(content.word_count);
   const wpm =
-    elapsedSec >= 3
-      ? Math.min(600, Math.max(30, Math.round((content.word_count / elapsedSec) * 60)))
+    elapsedSec >= minSec
+      ? Math.min(420, Math.max(30, Math.round((content.word_count / elapsedSec) * 60)))
       : null;
-
-  const choose = (idx: number) => {
-    if (isAnswered) return;
-    setSelected(idx);
-  };
 
   return (
     <div className="max-w-[580px] w-full mx-auto px-5 py-12 md:py-16 flex-1 flex flex-col justify-center view-enter">
@@ -121,7 +132,7 @@ export function RecallStage({
           {isCorrect ? (
             <button
               type="button"
-              onClick={() => onComplete(true)}
+              onClick={() => onComplete(!hadWrongAttempt)}
               className="w-full h-[52px] rounded-[14px] bg-cobalt hover:bg-cobalt-hover text-white font-medium text-[15px] flex items-center justify-between px-6 transition-colors duration-100"
             >
               <span>{t.nextStepCta} →</span>

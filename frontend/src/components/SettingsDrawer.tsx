@@ -194,19 +194,20 @@ export function SettingsDrawer({
               <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
                 {t.cloudAccountHeading}
               </div>
+              {/* 16px on mobile prevents iOS Safari auto-zoom */}
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t.emailPlaceholder}
-                className="w-full h-10 px-3 rounded-lg bg-surface border border-hairline focus:border-cobalt outline-none text-[13px] text-ink"
+                className="w-full h-11 px-3 rounded-lg bg-surface border border-hairline focus:border-cobalt outline-none text-[16px] sm:text-[13px] text-ink"
               />
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t.passwordPlaceholder}
-                className="w-full h-10 px-3 rounded-lg bg-surface border border-hairline focus:border-cobalt outline-none text-[13px] text-ink"
+                className="w-full h-11 px-3 rounded-lg bg-surface border border-hairline focus:border-cobalt outline-none text-[16px] sm:text-[13px] text-ink"
               />
               {accountMsg && (
                 <p
@@ -236,6 +237,14 @@ export function SettingsDrawer({
               </div>
             </form>
           )}
+
+          {/* Legal & Privacy Transparency Notice (KVKK & GitHub Pages) */}
+          <div className="pt-4 border-t border-hairline space-y-1.5">
+            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+              {t.legalHeading}
+            </div>
+            <p className="text-[12px] leading-relaxed text-pewter">{t.legalBody}</p>
+          </div>
         </div>
 
         {/* KVKK Privacy Controls */}

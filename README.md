@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="./frontend/public/favicon.svg" width="56" height="56" alt="Odak Merdiveni — Logo 01 · Yükseliş Çizgisi" />
+<img src="./frontend/public/og-card.png" width="100%" alt="Odak Merdiveni — Focus Ladder Cover" />
+
+<br /><br />
 
 # Odak Merdiveni (Focus Ladder)
 
@@ -9,9 +11,10 @@
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-enessivil.github.io%2Fodak--merdiveni-2563EB?style=flat-square)](https://enessivil.github.io/odak-merdiveni/)
 [![CI](https://github.com/enessivil/odak-merdiveni/actions/workflows/ci.yml/badge.svg)](https://github.com/enessivil/odak-merdiveni/actions/workflows/ci.yml)
 [![Deploy Pages](https://github.com/enessivil/odak-merdiveni/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/enessivil/odak-merdiveni/actions/workflows/deploy-pages.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-2E8B63?style=flat-square)](./LICENSE)
+[![PWA Ready](https://img.shields.io/badge/PWA-Offline--First-2E8B63?style=flat-square)](https://enessivil.github.io/odak-merdiveni/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-8E9099?style=flat-square)](./LICENSE)
 
-[Canlı Demo (GitHub Pages)](https://enessivil.github.io/odak-merdiveni/) · [Tasarım Sistemi (`DESIGN.md`)](./docs/DESIGN.md) · [REST API Özeti](#rest-api-özeti-apiv1) · [Kurulum](#kurulum-ve-çalıştırma)
+[Canlı Demo (GitHub Pages)](https://enessivil.github.io/odak-merdiveni/) · [Tasarım Sistemi (`DESIGN.md`)](./docs/DESIGN.md) · [Üretim Standartları (`PRODUCTION_PLAYBOOK.md`)](./docs/PRODUCTION_PLAYBOOK.md) · [REST API Özeti](#rest-api-özeti-apiv1)
 
 </div>
 

@@ -10,12 +10,16 @@ import { UI_COPY } from "./data/i18n";
 import { ladderRepo, loadPreferences, savePreferences } from "./services/repository";
 import { AnalyticsSummary, LadderStep, TodayLadder, UserPreferences } from "./types/ladder";
 
+/**
+ * Store stepIndex (not a stale LadderStep snapshot) so live TR <-> EN toggles
+ * inside any stage immediately update the passage, title, and recall question.
+ */
 type ActiveView =
   | { kind: "home" }
-  | { kind: "read"; step: LadderStep }
-  | { kind: "recall"; step: LadderStep; elapsedSec: number }
-  | { kind: "med"; step: LadderStep }
-  | { kind: "eye"; step: LadderStep };
+  | { kind: "read"; stepIndex: number; initialElapsed: number; hadWrongAttempt: boolean }
+  | { kind: "recall"; stepIndex: number; elapsedSec: number; hadWrongAttempt: boolean }
+  | { kind: "med"; stepIndex: number }
+  | { kind: "eye"; stepIndex: number };
 
 export function App() {
   const [prefs, setPrefs] = useState<UserPreferences>(() => loadPreferences());
@@ -26,11 +30,11 @@ export function App() {
   const [ripple, setRipple] = useState<{ x: number; y: number; color: string } | null>(null);
 
   const refreshLadder = useCallback(async () => {
-    const data = await ladderRepo.getTodayLadder(prefs.lang, prefs.preview_mode);
+    const data = await ladderRepo.getTodayLadder(prefs.lang);
     setLadder(data);
     const summary = await ladderRepo.getAnalyticsSummary(7);
     setAnalytics(summary);
-  }, [prefs.lang, prefs.preview_mode]);
+  }, [prefs.lang]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", prefs.theme);
@@ -68,9 +72,18 @@ export function App() {
   };
 
   const startStep = useCallback((step: LadderStep) => {
-    if (step.step_type === "read") setView({ kind: "read", step });
-    else if (step.step_type === "med") setView({ kind: "med", step });
-    else setView({ kind: "eye", step });
+    if (step.step_type === "read") {
+      setView({
+        kind: "read",
+        stepIndex: step.step_index,
+        initialElapsed: 0,
+        hadWrongAttempt: false,
+      });
+    } else if (step.step_type === "med") {
+      setView({ kind: "med", stepIndex: step.step_index });
+    } else {
+      setView({ kind: "eye", stepIndex: step.step_index });
+    }
   }, []);
 
   const finishStep = useCallback(
@@ -109,9 +122,13 @@ export function App() {
   };
 
   const t = UI_COPY[prefs.lang];
+  const currentStep =
+    view.kind !== "home" && ladder
+      ? ladder.steps.find((s) => s.step_index === view.stepIndex) ?? null
+      : null;
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col">
+    <div className="min-h-[100dvh] bg-canvas text-ink flex flex-col">
       {ripple && (
         <div
           className="theme-ripple"
@@ -142,6 +159,8 @@ export function App() {
           <HomeView
             ladder={ladder}
             lang={prefs.lang}
+            previewMode={prefs.preview_mode}
+            shortcutsDisabled={settingsOpen}
             onStartStep={startStep}
             onResetToday={() => {
               ladderRepo.resetTodayLocal();
@@ -150,51 +169,81 @@ export function App() {
           />
         )}
 
-        {view.kind === "read" && (
+        {view.kind === "read" && currentStep && (
           <ReadingStage
-            key={`read-${view.step.step_index}`}
-            step={view.step}
+            key={`read-${currentStep.step_index}-${view.initialElapsed}`}
+            step={currentStep}
             lang={prefs.lang}
             fontScale={prefs.font_scale}
+            initialElapsed={view.initialElapsed}
+            previewMode={prefs.preview_mode}
+            shortcutsDisabled={settingsOpen}
             onBack={() => setView({ kind: "home" })}
             onProceedToRecall={(elapsedSec) =>
-              setView({ kind: "recall", step: view.step, elapsedSec })
+              setView({
+                kind: "recall",
+                stepIndex: currentStep.step_index,
+                elapsedSec,
+                hadWrongAttempt: view.hadWrongAttempt,
+              })
             }
           />
         )}
 
-        {view.kind === "recall" && (
+        {view.kind === "recall" && currentStep && (
           <RecallStage
-            key={`recall-${view.step.step_index}`}
-            step={view.step}
+            key={`recall-${currentStep.step_index}-${view.elapsedSec}`}
+            step={currentStep}
             lang={prefs.lang}
             elapsedSec={view.elapsedSec}
-            onReread={() => setView({ kind: "read", step: view.step })}
-            onComplete={(correct) => finishStep(view.step, view.elapsedSec, correct)}
+            hadWrongAttempt={view.hadWrongAttempt}
+            shortcutsDisabled={settingsOpen}
+            onWrongAttempt={() =>
+              setView((prev) =>
+                prev.kind === "recall" ? { ...prev, hadWrongAttempt: true } : prev
+              )
+            }
+            onReread={() =>
+              setView({
+                kind: "read",
+                stepIndex: currentStep.step_index,
+                initialElapsed: view.elapsedSec,
+                hadWrongAttempt: true,
+              })
+            }
+            onComplete={(firstTryCorrect) =>
+              finishStep(currentStep, view.elapsedSec, firstTryCorrect)
+            }
           />
         )}
 
-        {view.kind === "med" && (
+        {view.kind === "med" && currentStep && (
           <BreathingStage
-            key={`med-${view.step.step_index}`}
-            step={view.step}
+            key={`med-${currentStep.step_index}`}
+            step={currentStep}
             lang={prefs.lang}
             initialAmbient={prefs.ambient_sound}
+            initialVolume={prefs.ambient_volume}
             reducedMotion={prefs.reduced_motion}
+            previewMode={prefs.preview_mode}
+            shortcutsDisabled={settingsOpen}
             onAmbientChange={(ambient_sound) => updatePrefs({ ambient_sound })}
+            onVolumeChange={(ambient_volume) => updatePrefs({ ambient_volume })}
             onBack={() => setView({ kind: "home" })}
-            onComplete={(dur) => finishStep(view.step, dur)}
+            onComplete={(dur) => finishStep(currentStep, dur)}
           />
         )}
 
-        {view.kind === "eye" && (
+        {view.kind === "eye" && currentStep && (
           <EyeFocusStage
-            key={`eye-${view.step.step_index}`}
-            step={view.step}
+            key={`eye-${currentStep.step_index}`}
+            step={currentStep}
             lang={prefs.lang}
             reducedMotion={prefs.reduced_motion}
+            previewMode={prefs.preview_mode}
+            shortcutsDisabled={settingsOpen}
             onBack={() => setView({ kind: "home" })}
-            onComplete={(dur) => finishStep(view.step, dur)}
+            onComplete={(dur) => finishStep(currentStep, dur)}
           />
         )}
       </main>

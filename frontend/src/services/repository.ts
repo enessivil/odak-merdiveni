@@ -3,6 +3,7 @@ import {
   AnalyticsSummary,
   LadderStep,
   LangCode,
+  ReadingContent,
   SessionSubmission,
   TodayLadder,
   UserPreferences,
@@ -16,22 +17,51 @@ const DEVICE_KEY = "odak_merdiveni_device_id";
 interface LocalState {
   doneByDate: Record<string, number[]>;
   streakCount: number;
+  streakFreezeLeft: number;
   lastActiveDate: string | null;
   wpms: number[];
   sessions: Array<SessionSubmission & { created_at: string; wpm: number | null }>;
 }
 
-const DEFAULT_PREFS: UserPreferences = {
-  theme: "obsidian",
-  lang: "tr",
-  reduced_motion: false,
-  ambient_sound: "silent",
-  font_scale: "normal",
-  preview_mode: false,
-};
+function detectInitialLang(): LangCode {
+  if (typeof navigator !== "undefined" && navigator.language) {
+    return navigator.language.toLowerCase().startsWith("tr") ? "tr" : "en";
+  }
+  return "tr";
+}
 
-function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+function getDefaultPrefs(): UserPreferences {
+  return {
+    theme: "obsidian",
+    lang: detectInitialLang(),
+    reduced_motion: false,
+    ambient_sound: "silent",
+    ambient_volume: 0.35,
+    font_scale: "normal",
+    preview_mode: false,
+  };
+}
+
+/** Local calendar date YYYY-MM-DD (avoids UTC midnight drift in UTC+3 Turkey). */
+export function todayLocalISO(now: Date = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/** Calendar day difference between two YYYY-MM-DD local dates. */
+function diffCalendarDays(fromISO: string, toISO: string): number {
+  const [y1, m1, d1] = fromISO.split("-").map(Number);
+  const [y2, m2, d2] = toISO.split("-").map(Number);
+  const t1 = Date.UTC(y1, m1 - 1, d1);
+  const t2 = Date.UTC(y2, m2 - 1, d2);
+  return Math.round((t2 - t1) / 86_400_000);
+}
+
+/** Minimum realistic reading duration (at ~380 WPM ceiling) to prevent accidental 1s skips. */
+export function minReadingSeconds(wordCount: number): number {
+  return Math.max(3, Math.ceil((wordCount / 380) * 60));
 }
 
 function getOrCreateDeviceId(): string {
@@ -49,11 +79,28 @@ function getOrCreateDeviceId(): string {
 function readLocalState(): LocalState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as LocalState;
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<LocalState>;
+      return {
+        doneByDate: parsed.doneByDate ?? {},
+        streakCount: parsed.streakCount ?? 0,
+        streakFreezeLeft: parsed.streakFreezeLeft ?? 1,
+        lastActiveDate: parsed.lastActiveDate ?? null,
+        wpms: parsed.wpms ?? [],
+        sessions: parsed.sessions ?? [],
+      };
+    }
   } catch {
     // ignore corrupted storage
   }
-  return { doneByDate: {}, streakCount: 0, lastActiveDate: null, wpms: [], sessions: [] };
+  return {
+    doneByDate: {},
+    streakCount: 0,
+    streakFreezeLeft: 1,
+    lastActiveDate: null,
+    wpms: [],
+    sessions: [],
+  };
 }
 
 function writeLocalState(state: LocalState): void {
@@ -61,13 +108,14 @@ function writeLocalState(state: LocalState): void {
 }
 
 export function loadPreferences(): UserPreferences {
+  const defaults = getDefaultPrefs();
   try {
     const raw = localStorage.getItem(PREFS_KEY);
-    if (raw) return { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<UserPreferences>) };
+    if (raw) return { ...defaults, ...(JSON.parse(raw) as Partial<UserPreferences>) };
   } catch {
     // ignore corrupted storage
   }
-  return DEFAULT_PREFS;
+  return defaults;
 }
 
 export function savePreferences(prefs: UserPreferences): void {
@@ -89,8 +137,7 @@ function computeLocalAnalytics(days = 7): AnalyticsSummary {
       ? Math.round((recalls.filter(Boolean).length / recalls.length) * 1000) / 10
       : null;
 
-  const level =
-    recalls.length >= 4 && recallPct !== null && recallPct >= 85 ? 2 : 1;
+  const level = recalls.length >= 4 && recallPct !== null && recallPct >= 85 ? 2 : 1;
 
   return {
     days_analyzed: days,
@@ -103,13 +150,25 @@ function computeLocalAnalytics(days = 7): AnalyticsSummary {
   };
 }
 
-function buildOfflineLadder(lang: LangCode, previewMode: boolean): TodayLadder {
+function pickContentForLevel(
+  contents: ReadingContent[],
+  stepLevel: number,
+  userTier: number
+): ReadingContent {
+  const eligible = contents
+    .filter((c) => c.step_level === stepLevel && (c.difficulty_tier ?? 1) <= userTier)
+    .sort((a, b) => (b.difficulty_tier ?? 1) - (a.difficulty_tier ?? 1));
+  return eligible[0] ?? contents.find((c) => c.step_level === stepLevel) ?? contents[0];
+}
+
+function buildOfflineLadder(lang: LangCode): TodayLadder {
   const state = readLocalState();
-  const today = todayISO();
+  const today = todayLocalISO();
   const doneSet = new Set(state.doneByDate[today] ?? []);
   const firstOpen = [1, 2, 3, 4, 5, 6, 7].find((i) => !doneSet.has(i)) ?? 8;
   const contents = OFFLINE_CONTENTS[lang];
   const durations = [15, 60, 180, 300, 180, 360, 120];
+  const analytics = computeLocalAnalytics(7);
 
   const nonRead: Record<number, { title: string; subtitle: string; type: "med" | "eye" }> =
     lang === "tr"
@@ -124,15 +183,12 @@ function buildOfflineLadder(lang: LangCode, previewMode: boolean): TodayLadder {
           7: { title: "Gaze Focus", subtitle: "Smooth pursuit & 20-20-20", type: "eye" },
         };
 
+  // Preserve Von Restorff isolation: ONLY the single next sequential step is "active"
   const steps: LadderStep[] = [1, 2, 3, 4, 5, 6, 7].map((idx) => {
-    const status = doneSet.has(idx)
-      ? "completed"
-      : idx === firstOpen || previewMode
-        ? "active"
-        : "locked";
+    const status = doneSet.has(idx) ? "completed" : idx === firstOpen ? "active" : "locked";
 
     if (idx <= 4) {
-      const c = contents[idx - 1];
+      const c = pickContentForLevel(contents, idx, analytics.current_level);
       return {
         step_index: idx,
         step_type: "read",
@@ -161,12 +217,10 @@ function buildOfflineLadder(lang: LangCode, previewMode: boolean): TodayLadder {
       ? Math.round(state.wpms.reduce((a, b) => a + b, 0) / state.wpms.length)
       : null;
 
-  const analytics = computeLocalAnalytics(7);
-
   return {
     today,
     streak_count: state.streakCount,
-    streak_freeze_left: 1,
+    streak_freeze_left: state.streakFreezeLeft,
     current_level: analytics.current_level,
     completed_count: doneSet.size,
     total_steps: 7,
@@ -207,7 +261,7 @@ export class LadderAdapter {
     }
   }
 
-  async getTodayLadder(lang: LangCode, previewMode: boolean): Promise<TodayLadder> {
+  async getTodayLadder(lang: LangCode): Promise<TodayLadder> {
     if (this.apiBase) {
       const token = await this.ensureToken();
       if (token) {
@@ -217,13 +271,7 @@ export class LadderAdapter {
           });
           if (res.ok) {
             this.isOnlineBackend = true;
-            const remote = (await res.json()) as TodayLadder;
-            if (previewMode) {
-              remote.steps = remote.steps.map((s) =>
-                s.status === "locked" ? { ...s, status: "active" } : s
-              );
-            }
-            return remote;
+            return (await res.json()) as TodayLadder;
           }
         } catch {
           // Graceful fallback to offline mode
@@ -231,7 +279,7 @@ export class LadderAdapter {
       }
     }
     this.isOnlineBackend = false;
-    return buildOfflineLadder(lang, previewMode);
+    return buildOfflineLadder(lang);
   }
 
   async getAnalyticsSummary(days = 7): Promise<AnalyticsSummary> {
@@ -253,24 +301,42 @@ export class LadderAdapter {
     return computeLocalAnalytics(days);
   }
 
-  async submitSession(payload: SessionSubmission): Promise<void> {
+  async submitSession(payload: SessionSubmission, todayOverride?: string): Promise<void> {
     // Always mirror locally for instant offline resilience
     const state = readLocalState();
-    const today = todayISO();
+    const today = todayOverride ?? todayLocalISO();
     const done = new Set(state.doneByDate[today] ?? []);
 
     if (payload.completed) {
       done.add(payload.step_index);
       state.doneByDate[today] = Array.from(done).sort((a, b) => a - b);
-      if (state.lastActiveDate !== today) {
-        state.streakCount = state.lastActiveDate ? state.streakCount + 1 : 1;
+
+      if (state.lastActiveDate === null) {
+        state.streakCount = 1;
         state.lastActiveDate = today;
+      } else {
+        const gap = diffCalendarDays(state.lastActiveDate, today);
+        if (gap === 0) {
+          // Same day: streak already counted
+        } else if (gap === 1) {
+          state.streakCount += 1;
+          state.lastActiveDate = today;
+        } else if (gap === 2 && state.streakFreezeLeft > 0) {
+          state.streakFreezeLeft -= 1;
+          state.streakCount += 1;
+          state.lastActiveDate = today;
+        } else if (gap > 0) {
+          state.streakCount = 1;
+          state.lastActiveDate = today;
+        }
       }
     }
 
+    // Record realistic WPM only when duration meets minimum reading threshold
+    const minSec = payload.word_count ? minReadingSeconds(payload.word_count) : 3;
     const wpm =
-      payload.step_type === "read" && payload.word_count && payload.duration_sec >= 3
-        ? Math.min(600, Math.max(30, Math.round((payload.word_count / payload.duration_sec) * 60)))
+      payload.step_type === "read" && payload.word_count && payload.duration_sec >= minSec
+        ? Math.min(420, Math.max(30, Math.round((payload.word_count / payload.duration_sec) * 60)))
         : null;
     if (wpm) state.wpms.push(wpm);
     state.sessions.push({ ...payload, created_at: new Date().toISOString(), wpm });
@@ -409,7 +475,7 @@ export class LadderAdapter {
 
   resetTodayLocal(): void {
     const state = readLocalState();
-    delete state.doneByDate[todayISO()];
+    delete state.doneByDate[todayLocalISO()];
     writeLocalState(state);
   }
 }

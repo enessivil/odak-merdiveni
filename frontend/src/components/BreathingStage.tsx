@@ -7,8 +7,12 @@ interface BreathingStageProps {
   step: LadderStep;
   lang: LangCode;
   initialAmbient: AmbientMode;
+  initialVolume: number;
   reducedMotion: boolean;
+  previewMode: boolean;
+  shortcutsDisabled: boolean;
   onAmbientChange: (mode: AmbientMode) => void;
+  onVolumeChange: (volume: number) => void;
   onBack: () => void;
   onComplete: (durationSec: number) => void;
 }
@@ -19,6 +23,7 @@ const CYCLE = [
   { key: "exhale" as const, dur: 6, scale: 0.88, rot: 0 },
 ];
 
+const CYCLE_TOTAL_SEC = 14;
 const DIAL_RADIUS = 184;
 const DIAL_CIRCUMFERENCE = 2 * Math.PI * DIAL_RADIUS;
 
@@ -26,8 +31,12 @@ export function BreathingStage({
   step,
   lang,
   initialAmbient,
+  initialVolume,
   reducedMotion,
+  previewMode,
+  shortcutsDisabled,
   onAmbientChange,
+  onVolumeChange,
   onBack,
   onComplete,
 }: BreathingStageProps) {
@@ -36,18 +45,24 @@ export function BreathingStage({
   const [cadence, setCadence] = useState({ phaseIdx: 0, phaseLeft: CYCLE[0].dur });
   const [paused, setPaused] = useState(false);
   const [ambient, setAmbient] = useState(initialAmbient);
+  const [volume, setVolume] = useState(initialVolume);
+
+  const elapsed = step.duration_sec - remaining;
+  const completedCycles = Math.floor(elapsed / CYCLE_TOTAL_SEC);
+  const isFinished = remaining === 0;
+  const canFinishEarly = previewMode || elapsed >= CYCLE_TOTAL_SEC;
 
   useEffect(() => {
-    if (!paused) {
-      audioEngine.start(ambient);
+    if (!paused && !isFinished) {
+      audioEngine.start(ambient, volume);
     } else {
       audioEngine.stop();
     }
     return () => audioEngine.stop();
-  }, [ambient, paused]);
+  }, [ambient, paused, isFinished]);
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || isFinished) return;
     const id = window.setInterval(() => {
       setRemaining((r) => Math.max(0, r - 1));
       setCadence((prev) => {
@@ -59,42 +74,44 @@ export function BreathingStage({
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [paused]);
+  }, [paused, isFinished]);
 
   useEffect(() => {
-    if (remaining === 0) {
-      audioEngine.stop();
-      onComplete(step.duration_sec);
-    }
-  }, [remaining, onComplete, step.duration_sec]);
-
-  useEffect(() => {
+    if (shortcutsDisabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         audioEngine.stop();
         onBack();
         return;
       }
-      if (e.code === "Space" && document.activeElement === document.body) {
+      const tag = (document.activeElement?.tagName ?? "").toUpperCase();
+      if (tag === "INPUT" || tag === "BUTTON") return;
+      if (e.code === "Space" && !isFinished) {
         e.preventDefault();
         setPaused((p) => !p);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onBack]);
+  }, [isFinished, onBack, shortcutsDisabled]);
 
   const phase = CYCLE[cadence.phaseIdx];
   const mins = String(Math.floor(remaining / 60)).padStart(2, "0");
   const secs = String(remaining % 60).padStart(2, "0");
   const ticks = Array.from({ length: 72 }, (_, i) => i * 5);
 
-  const phaseProgress = (phase.dur - cadence.phaseLeft + 1) / phase.dur;
+  const phaseProgress = isFinished ? 1 : (phase.dur - cadence.phaseLeft) / phase.dur;
   const arcOffset = DIAL_CIRCUMFERENCE * (1 - Math.min(1, Math.max(0, phaseProgress)));
 
   const selectNoise = (mode: AmbientMode) => {
     setAmbient(mode);
     onAmbientChange(mode);
+  };
+
+  const handleVolume = (nextVol: number) => {
+    setVolume(nextVol);
+    audioEngine.setVolume(nextVol);
+    onVolumeChange(nextVol);
   };
 
   return (
@@ -115,22 +132,27 @@ export function BreathingStage({
           0{step.step_index} / 07 · {step.title}
         </span>
 
-        <span className="font-mono text-[13px] text-ink tabular-nums">
-          {mins}:{secs}
-        </span>
+        <div className="flex items-center gap-4 font-mono tabular-nums">
+          <span className="hidden sm:inline text-[11px] text-muted">
+            {String(completedCycles).padStart(2, "0")} {t.cyclesDone}
+          </span>
+          <span className="text-[13px] text-ink">
+            {mins}:{secs}
+          </span>
+        </div>
       </div>
 
       {/* Swiss 72-Tick Chronometer + Cobalt Phase Arc + Interlocking Kündekari 8-Point Hairline Stars */}
-      <div className="flex flex-col items-center justify-center my-8">
-        <div className="relative w-[300px] h-[300px] sm:w-[360px] sm:h-[360px] flex items-center justify-center">
+      <div className="flex flex-col items-center justify-center my-6 sm:my-8">
+        <div className="relative w-[280px] h-[280px] sm:w-[360px] sm:h-[360px] flex items-center justify-center">
           <svg className="absolute inset-0 w-full h-full" viewBox="0 0 380 380" fill="none">
             <circle cx="190" cy="190" r={DIAL_RADIUS} stroke="var(--hairline)" strokeWidth="1" />
-            {/* Crisp 1.5px cobalt phase progress arc */}
+            {/* Crisp 1.5px cobalt / sage phase progress arc */}
             <circle
               cx="190"
               cy="190"
               r={DIAL_RADIUS}
-              stroke="var(--accent-cobalt)"
+              stroke={isFinished ? "var(--accent-sage)" : "var(--accent-cobalt)"}
               strokeWidth="1.5"
               strokeLinecap="round"
               strokeDasharray={DIAL_CIRCUMFERENCE}
@@ -161,7 +183,7 @@ export function BreathingStage({
             </g>
             <g
               style={
-                reducedMotion
+                reducedMotion || isFinished
                   ? { transformOrigin: "190px 190px" }
                   : {
                       transformOrigin: "190px 190px",
@@ -185,7 +207,7 @@ export function BreathingStage({
                 width="160"
                 height="160"
                 transform="rotate(45 190 190)"
-                stroke="var(--accent-cobalt)"
+                stroke={isFinished ? "var(--accent-sage)" : "var(--accent-cobalt)"}
                 strokeWidth="1.25"
               />
             </g>
@@ -200,71 +222,126 @@ export function BreathingStage({
           </svg>
 
           <div className="relative z-10 text-center">
-            <div className="font-mono text-[44px] leading-none text-ink tabular-nums">
-              0{cadence.phaseLeft}
-            </div>
-            <div className="font-serif italic text-[21px] text-ink mt-1.5">{t[phase.key]}</div>
+            {isFinished ? (
+              <>
+                <div className="font-mono text-[34px] leading-none text-sage">✓</div>
+                <div className="font-serif italic text-[20px] text-ink mt-1.5">{t.completed}</div>
+              </>
+            ) : (
+              <>
+                <div className="font-mono text-[44px] leading-none text-ink tabular-nums">
+                  0{cadence.phaseLeft}
+                </div>
+                <div className="font-serif italic text-[21px] text-ink mt-1.5">
+                  {t[phase.key]}
+                </div>
+              </>
+            )}
           </div>
         </div>
 
-        {/* 4-4-6 Rhythm Segments */}
-        <div className="w-full max-w-[440px] grid grid-cols-3 border border-hairline rounded-xl overflow-hidden bg-surface mt-6 font-mono text-[11px]">
-          {CYCLE.map((c, idx) => {
-            const active = idx === cadence.phaseIdx;
-            return (
-              <div
-                key={c.key}
-                className={`py-2.5 text-center border-r last:border-r-0 border-hairline transition-colors ${
-                  active ? "bg-plate text-ink" : "text-muted"
-                }`}
-              >
-                <div className={active ? "text-cobalt font-medium" : ""}>{t[c.key]}</div>
-                <div className="tabular-nums mt-0.5">
-                  {c.dur} {t.sec.toLowerCase()}
+        {/* Calm completion message OR 4-4-6 Rhythm Segments */}
+        {isFinished ? (
+          <p className="font-serif text-[19px] text-ink text-center max-w-[44ch] mt-6">
+            {t.breathingDone}
+          </p>
+        ) : (
+          <div className="w-full max-w-[440px] grid grid-cols-3 border border-hairline rounded-xl overflow-hidden bg-surface mt-6 font-mono text-[11px]">
+            {CYCLE.map((c, idx) => {
+              const active = idx === cadence.phaseIdx;
+              return (
+                <div
+                  key={c.key}
+                  className={`py-2.5 text-center border-r last:border-r-0 border-hairline transition-colors ${
+                    active ? "bg-plate text-ink" : "text-muted"
+                  }`}
+                >
+                  <div className={active ? "text-cobalt font-medium" : ""}>{t[c.key]}</div>
+                  <div className="tabular-nums mt-0.5">
+                    {c.dur} {t.sec.toLowerCase()}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Acoustic & Playback Control Dock */}
-      <div className="pt-5 border-t border-hairline flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-1 p-1 rounded-xl border border-hairline bg-surface font-mono text-[11px]">
-          {(["silent", "pink", "brown"] as AmbientMode[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => selectNoise(m)}
-              className={`px-3 py-2 rounded-lg transition-colors ${
-                ambient === m
-                  ? "bg-plate text-ink border border-hairline-strong"
-                  : "text-pewter hover:text-ink"
-              }`}
-            >
-              {m === "silent" ? t.silent : m === "pink" ? t.pinkNoise : t.brownNoise}
-            </button>
-          ))}
+      <div className="pt-5 border-t border-hairline flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <div className="flex items-center gap-1 p-1 rounded-xl border border-hairline bg-surface font-mono text-[11px]">
+            {(["silent", "pink", "brown"] as AmbientMode[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => selectNoise(m)}
+                className={`px-3 py-2 rounded-lg transition-colors ${
+                  ambient === m
+                    ? "bg-plate text-ink border border-hairline-strong"
+                    : "text-pewter hover:text-ink"
+                }`}
+              >
+                {m === "silent" ? t.silent : m === "pink" ? t.pinkNoise : t.brownNoise}
+              </button>
+            ))}
+          </div>
+
+          {ambient !== "silent" && !isFinished && (
+            <label className="flex items-center gap-2 px-3 py-2 rounded-xl border border-hairline bg-surface font-mono text-[10px] text-muted">
+              <span>{t.noiseVolume}</span>
+              <input
+                type="range"
+                min={5}
+                max={100}
+                value={Math.round(volume * 100)}
+                onChange={(e) => handleVolume(Number(e.target.value) / 100)}
+                className="w-20 accent-cobalt cursor-pointer"
+                aria-label={t.noiseVolume}
+              />
+              <span className="tabular-nums text-pewter w-7 text-right">
+                {Math.round(volume * 100)}%
+              </span>
+            </label>
+          )}
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => setPaused((p) => !p)}
-            className="flex-1 sm:flex-none h-[48px] px-5 rounded-xl border border-hairline-strong bg-surface text-ink hover:bg-plate text-[14px] font-medium transition-colors"
-          >
-            {paused ? t.resume : t.pause}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              audioEngine.stop();
-              onComplete(Math.max(1, step.duration_sec - remaining));
-            }}
-            className="flex-1 sm:flex-none h-[48px] px-5 rounded-xl bg-cobalt hover:bg-cobalt-hover text-white text-[14px] font-medium transition-colors"
-          >
-            {t.finishStep}
-          </button>
+        <div className="flex items-center gap-2.5 w-full md:w-auto">
+          {isFinished ? (
+            <button
+              type="button"
+              onClick={() => onComplete(step.duration_sec)}
+              className="w-full md:w-auto h-[52px] px-7 rounded-[14px] bg-cobalt hover:bg-cobalt-hover text-white text-[15px] font-medium transition-colors"
+            >
+              {t.saveCompletedStep} →
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setPaused((p) => !p)}
+                className="flex-1 md:flex-none h-[48px] px-5 rounded-xl border border-hairline-strong bg-surface text-ink hover:bg-plate text-[14px] font-medium transition-colors"
+              >
+                {paused ? t.resume : t.pause}
+              </button>
+              <button
+                type="button"
+                disabled={!canFinishEarly}
+                onClick={() => {
+                  audioEngine.stop();
+                  onComplete(Math.max(1, elapsed));
+                }}
+                className={[
+                  "flex-1 md:flex-none h-[48px] px-5 rounded-xl text-[13px] font-medium transition-colors",
+                  canFinishEarly
+                    ? "border border-cobalt bg-surface text-cobalt hover:bg-plate cursor-pointer"
+                    : "border border-hairline bg-surface text-muted cursor-not-allowed",
+                ].join(" ")}
+              >
+                {canFinishEarly ? t.finishStep : t.minCycleHint}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </div>

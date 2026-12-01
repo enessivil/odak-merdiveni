@@ -6,6 +6,8 @@ import { Logo } from "./Logo";
 interface HomeViewProps {
   ladder: TodayLadder;
   lang: LangCode;
+  previewMode: boolean;
+  shortcutsDisabled: boolean;
   onStartStep: (step: LadderStep) => void;
   onResetToday: () => void;
 }
@@ -16,21 +18,39 @@ function formatDuration(sec: number, lang: LangCode): string {
   return `${Math.round(sec / 60)} ${t.min.toLowerCase()}`;
 }
 
-export function HomeView({ ladder, lang, onStartStep, onResetToday }: HomeViewProps) {
+export function HomeView({
+  ladder,
+  lang,
+  previewMode,
+  shortcutsDisabled,
+  onStartStep,
+  onResetToday,
+}: HomeViewProps) {
   const t = UI_COPY[lang];
   const activeStep = ladder.steps.find((s) => s.status === "active") ?? null;
   const allDone = ladder.completed_count >= ladder.total_steps;
   const dailyPct = Math.min(100, Math.round((ladder.completed_count / ladder.total_steps) * 100));
 
+  // Count contiguous completed rungs from rung 01 so the verdigris rail stays geometrically honest
+  let contiguousDone = 0;
+  for (const s of ladder.steps) {
+    if (s.status === "completed") contiguousDone += 1;
+    else break;
+  }
+
   useEffect(() => {
+    if (shortcutsDisabled) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && activeStep && document.activeElement === document.body) {
+      const tag = (document.activeElement?.tagName ?? "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON") return;
+      if (e.key === "Enter" && activeStep) {
+        e.preventDefault();
         onStartStep(activeStep);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeStep, onStartStep]);
+  }, [activeStep, onStartStep, shortcutsDisabled]);
 
   return (
     <div className="flex-1 flex flex-col view-enter">
@@ -168,21 +188,22 @@ export function HomeView({ ladder, lang, onStartStep, onResetToday }: HomeViewPr
                 className="absolute left-[7px] top-5 bottom-5 w-px bg-hairline"
                 aria-hidden="true"
               />
-              {/* Completed verdigris rail segment */}
-              {ladder.completed_count > 0 && (
+              {/* Completed verdigris rail segment (contiguous prefix only) */}
+              {contiguousDone > 0 && (
                 <div
                   className="absolute left-[7px] top-5 w-px bg-sage transition-all duration-300"
                   style={{
-                    height: `calc(${Math.min(100, (ladder.completed_count / 7) * 100)}% - 20px)`,
+                    height: `calc(${Math.min(100, (contiguousDone / 7) * 100)}% - 20px)`,
                   }}
                   aria-hidden="true"
                 />
               )}
 
               {ladder.steps.map((step) => {
-                const clickable = step.status !== "locked";
                 const isActive = step.status === "active";
                 const isDone = step.status === "completed";
+                const isLocked = step.status === "locked";
+                const clickable = !isLocked || previewMode;
 
                 return (
                   <button
@@ -191,13 +212,14 @@ export function HomeView({ ladder, lang, onStartStep, onResetToday }: HomeViewPr
                     disabled={!clickable}
                     onClick={() => clickable && onStartStep(step)}
                     className={[
-                      "relative z-10 w-full min-h-[48px] text-left flex items-center justify-between py-3.5 pl-6 pr-3 transition-colors duration-100",
+                      "group relative z-10 w-full min-h-[48px] text-left flex items-center justify-between py-3.5 pl-6 pr-3 transition-colors duration-100",
                       isActive
                         ? "my-1 rounded-xl bg-surface border border-hairline-strong"
                         : "border-b border-hairline last:border-b-0",
                       clickable
                         ? "cursor-pointer hover:bg-surface/70"
                         : "cursor-not-allowed opacity-45",
+                      isLocked && previewMode ? "opacity-75 hover:opacity-100" : "",
                     ].join(" ")}
                   >
                     {isActive && (
@@ -243,6 +265,11 @@ export function HomeView({ ladder, lang, onStartStep, onResetToday }: HomeViewPr
                       </span>
                       {isDone && <span className="text-sage">✓</span>}
                       {isActive && <span className="text-cobalt tracking-widest">{t.active}</span>}
+                      {isLocked && previewMode && (
+                        <span className="text-[10px] text-muted group-hover:text-pewter tracking-wider">
+                          {t.previewTag}
+                        </span>
+                      )}
                     </div>
                   </button>
                 );

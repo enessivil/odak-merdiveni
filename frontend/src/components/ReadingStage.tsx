@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 import { UI_COPY } from "../data/i18n";
+import { minReadingSeconds } from "../services/repository";
 import { FontScale, LadderStep, LangCode } from "../types/ladder";
 
 interface ReadingStageProps {
   step: LadderStep;
   lang: LangCode;
   fontScale: FontScale;
+  initialElapsed: number;
+  previewMode: boolean;
+  shortcutsDisabled: boolean;
   onBack: () => void;
   onProceedToRecall: (elapsedSec: number) => void;
 }
@@ -14,15 +18,23 @@ export function ReadingStage({
   step,
   lang,
   fontScale,
+  initialElapsed,
+  previewMode,
+  shortcutsDisabled,
   onBack,
   onProceedToRecall,
 }: ReadingStageProps) {
   const t = UI_COPY[lang];
-  const [elapsed, setElapsed] = useState(0);
+  const [elapsed, setElapsed] = useState(initialElapsed);
   const paragraphs = (step.content?.body ?? "").split("\n\n");
   const isMultiParagraph = paragraphs.length > 1;
   const [focusMode, setFocusMode] = useState(false);
   const [activePara, setActivePara] = useState(0);
+
+  const wordCount = step.content?.word_count ?? 0;
+  const minSec = previewMode ? 0 : minReadingSeconds(wordCount);
+  const canProceed = elapsed >= minSec;
+  const waitLeft = Math.max(0, minSec - elapsed);
 
   useEffect(() => {
     const id = window.setInterval(() => setElapsed((s) => s + 1), 1000);
@@ -30,6 +42,7 @@ export function ReadingStage({
   }, []);
 
   useEffect(() => {
+    if (shortcutsDisabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onBack();
@@ -47,25 +60,36 @@ export function ReadingStage({
           return;
         }
       }
-      if (e.code === "Space" && document.activeElement === document.body) {
+      const tag = (document.activeElement?.tagName ?? "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON") return;
+      if (e.code === "Space" && canProceed) {
         e.preventDefault();
         onProceedToRecall(Math.max(1, elapsed));
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [elapsed, focusMode, isMultiParagraph, onBack, onProceedToRecall, paragraphs.length]);
+  }, [
+    canProceed,
+    elapsed,
+    focusMode,
+    isMultiParagraph,
+    onBack,
+    onProceedToRecall,
+    paragraphs.length,
+    shortcutsDisabled,
+  ]);
 
   const mins = String(Math.floor(elapsed / 60)).padStart(2, "0");
   const secs = String(elapsed % 60).padStart(2, "0");
-  const progressPct = Math.min(100, Math.round((step.step_index / 7) * 100));
+  const progressPct = Math.min(100, Math.round((elapsed / Math.max(1, step.duration_sec)) * 100));
 
   return (
     <div className="flex-1 flex flex-col view-enter">
-      {/* Razor-thin 2px top progress hairline */}
+      {/* Razor-thin 2px live reading pacing hairline */}
       <div className="w-full h-[2px] bg-hairline">
         <div
-          className="h-full bg-cobalt transition-all duration-300"
+          className="h-full bg-cobalt transition-all duration-500"
           style={{ width: `${progressPct}%` }}
         />
       </div>
@@ -109,15 +133,13 @@ export function ReadingStage({
           </div>
         </div>
 
-        <article className="w-full max-w-[60ch] mx-auto py-12 md:py-16">
+        <article className="w-full max-w-[60ch] mx-auto py-10 md:py-16">
           <div className="flex items-center justify-between gap-4 mb-6">
             <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
               {t.readingEyebrow}
             </p>
             {focusMode && isMultiParagraph && (
-              <span className="font-mono text-[10px] text-muted">
-                {t.paragraphFocusHint}
-              </span>
+              <span className="font-mono text-[10px] text-muted">{t.paragraphFocusHint}</span>
             )}
           </div>
 
@@ -153,21 +175,37 @@ export function ReadingStage({
 
         <div className="pt-6 border-t border-hairline flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
           <span className="font-mono text-[11px] text-muted uppercase tracking-wider tabular-nums">
-            {step.content?.word_count ?? 0} {lang === "tr" ? "KELİME" : "WORDS"}
+            {wordCount} {lang === "tr" ? "KELİME" : "WORDS"}
           </span>
 
           <div className="flex items-center gap-3">
             <button
               type="button"
+              disabled={!canProceed}
               onClick={() => onProceedToRecall(Math.max(1, elapsed))}
-              className="w-full sm:w-auto h-[52px] px-7 rounded-[14px] bg-cobalt hover:bg-cobalt-hover text-white font-medium text-[15px] flex items-center justify-center gap-2.5 transition-colors duration-100"
+              className={[
+                "w-full sm:w-auto h-[52px] px-7 rounded-[14px] font-medium text-[15px] flex items-center justify-center gap-2.5 transition-colors duration-100",
+                canProceed
+                  ? "bg-cobalt hover:bg-cobalt-hover text-white cursor-pointer"
+                  : "bg-surface border border-hairline text-muted cursor-not-allowed",
+              ].join(" ")}
             >
-              <span>{t.doneReading}</span>
-              <span className="font-mono">→</span>
+              {canProceed ? (
+                <>
+                  <span>{t.doneReading}</span>
+                  <span className="font-mono">→</span>
+                </>
+              ) : (
+                <span className="font-mono text-[12px] tabular-nums">
+                  {t.calmPaceWait} · {waitLeft} {t.sec.toLowerCase()}
+                </span>
+              )}
             </button>
-            <span className="hidden md:inline-flex items-center h-[52px] px-3 rounded-[14px] border border-hairline bg-surface font-mono text-[11px] text-muted">
-              [ Space ]
-            </span>
+            {canProceed && (
+              <span className="hidden md:inline-flex items-center h-[52px] px-3 rounded-[14px] border border-hairline bg-surface font-mono text-[11px] text-muted">
+                [ Space ]
+              </span>
+            )}
           </div>
         </div>
       </div>
