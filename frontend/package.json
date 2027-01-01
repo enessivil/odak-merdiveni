@@ -11,25 +11,25 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource/instrument-serif": "^5.3.0",
-    "@fontsource/inter": "^5.3.0",
-    "@fontsource/jetbrains-mono": "^5.3.0",
-    "@fontsource/newsreader": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/newsreader": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "autoprefixer": "^10.4.20",
-    "jsdom": "^31.0.1",
-    "postcss": "^8.4.47",
+    "jsdom": "^31.3.0",
+    "postcss": "^8.5.35",
     "tailwindcss": "^3.4.19",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
